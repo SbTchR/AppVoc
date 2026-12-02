@@ -156,6 +156,10 @@ const folderFilter = document.getElementById('folder-filter');
 const listSelector = document.getElementById('list-selector');
 const listMeta = document.getElementById('list-meta');
 const wordSelection = document.getElementById('word-selection');
+const wordSearch = document.getElementById('word-search');
+const searchStatus = document.getElementById('search-status');
+const addWordsButton = document.getElementById('add-words');
+const QUICK_PICK_SIZE = 10;
 const startButton = document.getElementById('start-learning');
 const clearSelectionButton = document.getElementById('clear-selection');
 const toggleColorsButton = document.getElementById('toggle-colors');
@@ -195,6 +199,7 @@ let overlayTimeout = null;
 let overlayInterval = null;
 const ERROR_DELAY = 3500;
 let inputLocked = false;
+let advanceTimer = null;
 
 // Utilitaires
 function safeParse(key, fallback) {
@@ -222,6 +227,15 @@ function normalizeAnswer(str) {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[\s'’\-.,;:!?]/g, '');
+}
+
+function searchKey(value) {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/ß/g, 'ss')
+    .replace(/’/g, "'");
 }
 
 function shuffle(array) {
@@ -387,6 +401,7 @@ function updateListMeta() {
 function renderWordSelection() {
   const list = lists.find((l) => l.id === currentListId);
   if (!list) return;
+  wordSearch.value = '';
   selectionState = new Map();
   wordSelection.innerHTML = '';
   list.words.forEach((word, index) => {
@@ -396,20 +411,33 @@ function renderWordSelection() {
     card.dataset.index = index;
     const text = document.createElement('div');
     text.className = 'word-text';
-    text.innerHTML = `<div class="german">${word.german}</div><div class="french">${word.french}</div>`;
+    const german = document.createElement('div');
+    german.className = 'german';
+    german.lang = 'de';
+    german.textContent = word.german;
+    const french = document.createElement('div');
+    french.className = 'french';
+    french.textContent = word.french;
+    text.append(german, french);
+    card.dataset.search = searchKey(`${word.german} ${word.french}`);
 
     const chipGroup = document.createElement('div');
-  chipGroup.className = 'chip-group';
+    chipGroup.className = 'chip-group';
 
-  const passiveChip = document.createElement('button');
-  passiveChip.className = 'chip';
-  passiveChip.textContent = 'P';
-  passiveChip.addEventListener('click', (e) => { e.stopPropagation(); toggleSelection(index, 'passive', passiveChip, activeChip); });
+    const passiveChip = document.createElement('button');
+    passiveChip.className = 'chip';
+    passiveChip.type = 'button';
+    passiveChip.textContent = 'P';
+    passiveChip.setAttribute('aria-label', `Passif : ${word.german}`);
+    passiveChip.addEventListener('click', () => toggleSelection(index, 'passive', passiveChip, activeChip));
 
-  const activeChip = document.createElement('button');
-  activeChip.className = 'chip';
-  activeChip.textContent = 'A';
-  activeChip.addEventListener('click', (e) => { e.stopPropagation(); toggleSelection(index, 'active', passiveChip, activeChip); });
+    const activeChip = document.createElement('button');
+    activeChip.className = 'chip';
+    activeChip.type = 'button';
+    activeChip.textContent = 'A';
+    activeChip.setAttribute('aria-label', `Actif : ${word.german}`);
+    activeChip.addEventListener('click', () => toggleSelection(index, 'active', passiveChip, activeChip));
+    chipGroup.addEventListener('click', (event) => event.stopPropagation());
 
     chipGroup.appendChild(passiveChip);
     chipGroup.appendChild(activeChip);
@@ -430,7 +458,7 @@ function renderWordSelection() {
     applyNoteClasses(list.id, index, card);
     syncSelectionState(index, passiveChip, activeChip);
   });
-  updateStartButtonState();
+  filterWords();
 }
 
 // Sélection & marquage
@@ -444,8 +472,7 @@ function toggleSelection(index, type, passiveChip, activeChip) {
     state.passive = state.active ? true : state.passive;
   }
   selectionState.set(index, state);
-  passiveChip.classList.toggle('active', state.passive);
-  activeChip.classList.toggle('active', state.active);
+  syncSelectionState(index, passiveChip, activeChip);
   updateStartButtonState();
 }
 
@@ -453,6 +480,34 @@ function syncSelectionState(index, passiveChip, activeChip) {
   const state = selectionState.get(index) || { passive: false, active: false };
   passiveChip.classList.toggle('active', state.passive);
   activeChip.classList.toggle('active', state.active);
+  passiveChip.setAttribute('aria-pressed', state.passive);
+  activeChip.setAttribute('aria-pressed', state.active);
+}
+
+function availableCards() {
+  return Array.from(wordSelection.querySelectorAll('.word-card:not([hidden])'))
+    .filter((card) => !selectionState.get(Number(card.dataset.index)).passive);
+}
+
+function filterWords() {
+  const query = searchKey(wordSearch.value.trim());
+  let count = 0;
+  wordSelection.querySelectorAll('.word-card').forEach((card) => {
+    card.hidden = !card.dataset.search.includes(query);
+    if (!card.hidden) count++;
+  });
+  searchStatus.textContent = !query ? '' : count ? `${count} résultat(s)` : 'Aucun mot trouvé dans cette liste.';
+  updateStartButtonState();
+}
+
+function addVisibleWords() {
+  availableCards().slice(0, QUICK_PICK_SIZE).forEach((card) => {
+    const index = Number(card.dataset.index);
+    selectionState.get(index).passive = true;
+    const [passiveChip, activeChip] = card.querySelectorAll('.chip');
+    syncSelectionState(index, passiveChip, activeChip);
+  });
+  updateStartButtonState();
 }
 
 function ensureNoteObj(listId, index) {
@@ -520,8 +575,8 @@ function getStoredTag(listId, index) {
 }
 
 function updateSelectionCounter() {
-  const { passiveCount } = getSelectedWords();
-  selectionCounter.textContent = `${passiveCount} mot(s) sélectionné(s) · min 4`;
+  const { passiveCount, activeWords } = getSelectedWords();
+  selectionCounter.textContent = `${passiveCount} en passif, dont ${activeWords.length} aussi en actif · min. 4`;
 }
 
 function updateStartButtonState() {
@@ -529,6 +584,10 @@ function updateStartButtonState() {
   startButton.disabled = passiveCount < 4;
   const remaining = Math.max(0, 4 - passiveCount);
   startButton.textContent = passiveCount < 4 ? `Lancer (encore ${remaining})` : 'Lancer l\'entraînement';
+  const count = Math.min(QUICK_PICK_SIZE, availableCards().length);
+  addWordsButton.disabled = count === 0;
+  addWordsButton.textContent = count === 0 ? 'Aucun mot à ajouter' : `Ajouter ${count} mot${count === 1 ? '' : 's'}`;
+  clearSelectionButton.disabled = passiveCount === 0;
   updateSelectionCounter();
 }
 
@@ -636,10 +695,12 @@ function updateProgress(progressEl, labelEl, countEl, current, total, phaseLabel
   progressEl.style.width = `${percent}%`;
   const displayIndex = Math.min(current + 1, total);
   labelEl.textContent = `${phaseLabel} · ${displayIndex} / ${total}`;
-  countEl.textContent = `${total - current} restant(s)`;
+  countEl.textContent = `${Math.max(0, total - current)} restant(s)`;
 }
 
 function resetGameViews() {
+  clearTimeout(advanceTimer);
+  advanceTimer = null;
   passiveScreen.style.display = 'none';
   activeScreen.style.display = 'none';
   finalScreen.style.display = 'none';
@@ -715,7 +776,7 @@ function renderPassiveWord() {
     btn.textContent = chunk.replace(/ /g, '␣');
     btn.dataset.raw = chunk;
     btn.addEventListener('click', () => {
-      if (btn.classList.contains('used')) return;
+      if (inputLocked || btn.classList.contains('used')) return;
       btn.classList.add('used');
       userChunkInput += chunk;
       chunkStack.push({ chunk, btn });
@@ -730,6 +791,7 @@ function renderPassiveWord() {
 }
 
 function undoChunk() {
+  if (inputLocked) return;
   const last = chunkStack.pop();
   if (!last) return;
   const { chunk, btn } = last;
@@ -739,7 +801,7 @@ function undoChunk() {
 }
 
 function validatePassive() {
-  if (inputLocked) return;
+  if (phase !== 'passive' || inputLocked || !userChunkInput.trim()) return;
   const word = passiveQueue[currentIndex];
   const isCorrect = normalizeAnswer(userChunkInput) === targetSanitized;
   passiveResults[currentIndex] = isCorrect;
@@ -749,7 +811,8 @@ function validatePassive() {
     updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
     currentIndex++;
     inputLocked = true;
-    setTimeout(() => {
+    advanceTimer = setTimeout(() => {
+      advanceTimer = null;
       passiveFeedback.textContent = '';
       inputLocked = false;
       renderPassiveWord();
@@ -816,7 +879,7 @@ function renderActiveWord() {
     btn.dataset.letter = letter;
     btn.dataset.remaining = counts[letter] ? counts[letter] : 1;
     btn.addEventListener('click', () => {
-      if (btn.classList.contains('used')) return;
+      if (inputLocked || btn.classList.contains('used')) return;
       const remaining = parseInt(btn.dataset.remaining, 10);
       if (remaining <= 0) return;
       userLetterInput += letter;
@@ -837,6 +900,7 @@ function renderActiveWord() {
 }
 
 function eraseLetter() {
+  if (inputLocked) return;
   if (!userLetterInput.length) return;
   const last = letterStack.pop();
   userLetterInput = userLetterInput.slice(0, -1);
@@ -851,7 +915,7 @@ function eraseLetter() {
 }
 
 function validateActive() {
-  if (inputLocked) return;
+  if (phase !== 'active' || inputLocked || !userLetterInput.trim()) return;
   const word = activeQueue[currentIndex];
   const isCorrect = normalizeAnswer(userLetterInput) === targetSanitized;
   activeResults[currentIndex] = isCorrect;
@@ -861,7 +925,8 @@ function validateActive() {
     updateDots(activeDots, activeWords.length, currentIndex, activeResults);
     currentIndex++;
     inputLocked = true;
-    setTimeout(() => {
+    advanceTimer = setTimeout(() => {
+      advanceTimer = null;
       activeFeedback.textContent = '';
       inputLocked = false;
       renderActiveWord();
@@ -907,8 +972,10 @@ function clearSelection() {
     state.active = false;
     selectionState.set(index, state);
   });
-  const chips = document.querySelectorAll('.chip');
-  chips.forEach((chip) => chip.classList.remove('active'));
+  wordSelection.querySelectorAll('.word-card').forEach((card) => {
+    const [passiveChip, activeChip] = card.querySelectorAll('.chip');
+    syncSelectionState(Number(card.dataset.index), passiveChip, activeChip);
+  });
   updateStartButtonState();
   setColorMode(null);
 }
@@ -937,6 +1004,8 @@ function initEvents() {
     startPassivePhase();
   });
 
+  wordSearch.addEventListener('input', filterWords);
+  addWordsButton.addEventListener('click', addVisibleWords);
   clearSelectionButton.addEventListener('click', clearSelection);
   if (globalTags) {
     globalTags.querySelectorAll('.tag-dot').forEach((btn) => {

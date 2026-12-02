@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Voc Bercher · Élève</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -32,8 +32,15 @@
             </div>
           </div>
 
-          <div class="button-row" style="margin-bottom:8px; flex-wrap: wrap;">
+          <div class="field word-search">
+            <label for="word-search">Chercher dans la liste</label>
+            <input type="search" id="word-search" placeholder="En allemand ou en français" autocomplete="off" />
+            <div id="search-status" class="inline-help" role="status"></div>
+          </div>
+
+          <div class="button-row" style="margin-bottom:8px;">
             <button class="btn" id="start-learning" type="button">Lancer l'entraînement</button>
+            <button class="btn secondary" id="add-words" type="button" disabled>Ajouter 10 mots</button>
             <button class="btn secondary" id="clear-selection" type="button">Tout désélectionner</button>
             <button class="btn secondary" id="toggle-colors" type="button" style="padding:10px 12px; min-width:42px;">🎨</button>
             <div class="tag-dots hidden" id="global-tags" style="margin-left:auto; gap:8px;">
@@ -46,8 +53,8 @@
 
           </div>
 
-          <p class="muted">P = Passif 🇩🇪-->🇫🇷   |    A = Actif 🇩🇪<-->🇫🇷 </p>
-          <div id="selection-counter" class="muted" style="font-weight:600; margin:4px 0 10px;"></div>
+          <p class="muted">La sélection rapide ajoute les prochains mots visibles en passif. P : 🇩🇪 → 🇫🇷 · A : dans les deux sens.</p>
+          <div id="selection-counter" class="muted" role="status" style="font-weight:600; margin:4px 0 10px;"></div>
           <div class="divider"></div>
           <div class="word-selection" id="word-selection"></div>
         </div>
@@ -62,12 +69,12 @@
             </div>
           </div>
           <div class="progress-label">
-            <span id="passive-step-label"></span>
+            <span id="passive-count"></span>
           </div>
           <div class="progress-shell"><div class="progress-fill" id="passive-progress"></div></div>
           <div class="step-dots" id="passive-dots"></div>
           <div class="word-display" id="german-word"></div>
-           <div class="feedback" id="passive-feedback"></div>
+           <div class="feedback" id="passive-feedback" role="status"></div>
            <div class="assembled" id="assembled-passive"></div>
           <div class="chunk-buttons" id="chunk-buttons"></div>
           <div class="button-row">
@@ -87,11 +94,12 @@
             </div>
           </div>
           <div class="progress-label">
+            <span id="active-count"></span>
           </div>
           <div class="progress-shell"><div class="progress-fill" id="active-progress"></div></div>
           <div class="step-dots" id="active-dots"></div>
           <div class="word-display" id="french-word"></div>
-          <div class="feedback" id="active-feedback"></div>
+          <div class="feedback" id="active-feedback" role="status"></div>
           <div class="assembled" id="assembled-active"></div>
           <div class="letter-buttons" id="letter-buttons"></div>
           <div class="button-row">
