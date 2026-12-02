@@ -159,6 +159,7 @@ const wordSelection = document.getElementById('word-selection');
 const wordSearch = document.getElementById('word-search');
 const searchStatus = document.getElementById('search-status');
 const addWordsButton = document.getElementById('add-words');
+const quickMode = document.getElementById('quick-mode');
 const QUICK_PICK_SIZE = 10;
 const startButton = document.getElementById('start-learning');
 const clearSelectionButton = document.getElementById('clear-selection');
@@ -427,15 +428,15 @@ function renderWordSelection() {
     const passiveChip = document.createElement('button');
     passiveChip.className = 'chip';
     passiveChip.type = 'button';
-    passiveChip.textContent = 'P';
-    passiveChip.setAttribute('aria-label', `Passif : ${word.german}`);
+    passiveChip.textContent = 'FR';
+    passiveChip.setAttribute('aria-label', `Allemand vers français : ${word.german}`);
     passiveChip.addEventListener('click', () => toggleSelection(index, 'passive', passiveChip, activeChip));
 
     const activeChip = document.createElement('button');
     activeChip.className = 'chip';
     activeChip.type = 'button';
-    activeChip.textContent = 'A';
-    activeChip.setAttribute('aria-label', `Actif : ${word.german}`);
+    activeChip.textContent = '↔';
+    activeChip.setAttribute('aria-label', `Les deux sens : ${word.german}`);
     activeChip.addEventListener('click', () => toggleSelection(index, 'active', passiveChip, activeChip));
     chipGroup.addEventListener('click', (event) => event.stopPropagation());
 
@@ -501,9 +502,12 @@ function filterWords() {
 }
 
 function addVisibleWords() {
+  const both = quickMode.value === 'active';
   availableCards().slice(0, QUICK_PICK_SIZE).forEach((card) => {
     const index = Number(card.dataset.index);
-    selectionState.get(index).passive = true;
+    const state = selectionState.get(index);
+    state.passive = true;
+    if (both) state.active = true;
     const [passiveChip, activeChip] = card.querySelectorAll('.chip');
     syncSelectionState(index, passiveChip, activeChip);
   });
@@ -576,14 +580,19 @@ function getStoredTag(listId, index) {
 
 function updateSelectionCounter() {
   const { passiveCount, activeWords } = getSelectedWords();
-  selectionCounter.textContent = `${passiveCount} en passif, dont ${activeWords.length} aussi en actif · min. 4`;
+  if (passiveCount === 0) {
+    selectionCounter.textContent = 'Choisis au moins 4 mots.';
+  } else if (passiveCount < 4) {
+    selectionCounter.textContent = `${passiveCount} sur 4 mots minimum.`;
+  } else {
+    selectionCounter.textContent = `${passiveCount} mot${passiveCount > 1 ? 's' : ''} · ${activeWords.length ? `${activeWords.length} dans les deux sens` : 'vers le français'}`;
+  }
 }
 
 function updateStartButtonState() {
   const { passiveCount } = getSelectedWords();
   startButton.disabled = passiveCount < 4;
-  const remaining = Math.max(0, 4 - passiveCount);
-  startButton.textContent = passiveCount < 4 ? `Lancer (encore ${remaining})` : 'Lancer l\'entraînement';
+  startButton.textContent = passiveCount < 4 ? 'Commencer' : `Réviser ${passiveCount} mots`;
   const count = Math.min(QUICK_PICK_SIZE, availableCards().length);
   addWordsButton.disabled = count === 0;
   addWordsButton.textContent = count === 0 ? 'Aucun mot à ajouter' : `Ajouter ${count} mot${count === 1 ? '' : 's'}`;
@@ -737,7 +746,7 @@ function startPassivePhase() {
   finalScreen.style.display = 'none';
   startTime = Date.now();
   renderPassiveWord();
-  passiveScreen.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  showGameHeading(passiveScreen);
 }
 
 function renderPassiveWord() {
@@ -749,7 +758,7 @@ function renderPassiveWord() {
       passiveErrorThisRound = false;
       userChunkInput = '';
       chunkStack = [];
-      assembledPassive.textContent = 'Tape la traduction en français';
+      assembledPassive.textContent = 'Assemble la traduction';
       chunkButtons.innerHTML = '';
       return renderPassiveWord();
     } else {
@@ -768,7 +777,7 @@ function renderPassiveWord() {
   targetSanitized = targetNormalized;
   userChunkInput = '';
   chunkStack = [];
-  assembledPassive.textContent = 'Tape la traduction en français';
+  assembledPassive.textContent = 'Assemble la traduction';
   chunkButtons.innerHTML = '';
   options.forEach((chunk) => {
     const btn = document.createElement('button');
@@ -785,7 +794,7 @@ function renderPassiveWord() {
     chunkButtons.appendChild(btn);
   });
   updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
-  updateProgress(passiveProgress, passiveStepLabel, passiveCount, currentIndex, passiveWords.length, 'Passif');
+  updateProgress(passiveProgress, passiveStepLabel, passiveCount, currentIndex, passiveWords.length, 'Allemand → français');
   passiveFeedback.className = 'feedback';
   passiveFeedback.textContent = '';
 }
@@ -797,7 +806,7 @@ function undoChunk() {
   const { chunk, btn } = last;
   userChunkInput = userChunkInput.slice(0, -chunk.length);
   btn.classList.remove('used');
-  assembledPassive.textContent = userChunkInput || 'Tape la traduction en français';
+  assembledPassive.textContent = userChunkInput || 'Assemble la traduction';
 }
 
 function validatePassive() {
@@ -841,7 +850,7 @@ function startActivePhase() {
   activeScreen.style.display = 'block';
   finalScreen.style.display = 'none';
   renderActiveWord();
-  activeScreen.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  showGameHeading(activeScreen);
 }
 
 function renderActiveWord() {
@@ -853,7 +862,7 @@ function renderActiveWord() {
       activeErrorThisRound = false;
       userLetterInput = '';
       letterStack = [];
-      assembledActive.textContent = 'Assemble le mot allemand';
+      assembledActive.textContent = 'Assemble la traduction';
       letterButtons.innerHTML = '';
       return renderActiveWord();
     } else {
@@ -867,7 +876,7 @@ function renderActiveWord() {
   targetSanitized = targetNormalized;
   userLetterInput = '';
   letterStack = [];
-  assembledActive.textContent = 'Assemble le mot allemand';
+  assembledActive.textContent = 'Assemble la traduction';
   letterButtons.innerHTML = '';
   const buttonCounts = {};
   letters.forEach((letter) => { buttonCounts[letter] = (buttonCounts[letter] || 0) + 1; });
@@ -894,7 +903,7 @@ function renderActiveWord() {
     letterButtons.appendChild(btn);
   });
   updateDots(activeDots, activeWords.length, currentIndex, activeResults);
-  updateProgress(activeProgress, activeStepLabel, activeCount, currentIndex, activeWords.length, 'Actif');
+  updateProgress(activeProgress, activeStepLabel, activeCount, currentIndex, activeWords.length, 'Français → allemand');
   activeFeedback.className = 'feedback';
   activeFeedback.textContent = '';
 }
@@ -911,7 +920,7 @@ function eraseLetter() {
     last.btn.disabled = false;
     last.btn.classList.remove('used');
   }
-  assembledActive.textContent = userLetterInput || 'Assemble le mot allemand';
+  assembledActive.textContent = userLetterInput || 'Assemble la traduction';
 }
 
 function validateActive() {
@@ -945,6 +954,11 @@ function validateActive() {
   }
 }
 
+function showGameHeading(screen) {
+  screen.scrollIntoView({ block: 'start' });
+  screen.querySelector('h2').focus({ preventScroll: true });
+}
+
 function finishSession() {
   phase = 'done';
   passiveScreen.style.display = 'none';
@@ -955,15 +969,14 @@ function finishSession() {
   const seconds = elapsed % 60;
   timerResult.textContent = `Temps : ${minutes} min ${seconds < 10 ? '0' : ''}${seconds} sec`;
   const total = passiveWords.length;
-  finalMessage.textContent = `${total} mot(s) validé(s). Tu peux rejouer ou changer de liste.`;
+  finalMessage.textContent = `${total} mots révisés, dont ${activeWords.length} dans les deux sens.`;
+  showGameHeading(finalScreen);
 }
 
 function backToList() {
   phase = 'idle';
   resetGameViews();
-  passiveScreen.style.display = 'none';
-  activeScreen.style.display = 'none';
-  finalScreen.style.display = 'none';
+  startButton.focus();
 }
 
 function clearSelection() {
@@ -1021,6 +1034,7 @@ function initEvents() {
     toggleColorsButton.addEventListener('click', () => {
       colorPaletteEnabled = !colorPaletteEnabled;
       globalTags.classList.toggle('hidden', !colorPaletteEnabled);
+      toggleColorsButton.setAttribute('aria-expanded', colorPaletteEnabled);
       if (!colorPaletteEnabled) {
         setColorMode(null);
       }
@@ -1037,6 +1051,10 @@ function initEvents() {
   document.getElementById('validate-active').addEventListener('click', validateActive);
   document.getElementById('back-to-list-active').addEventListener('click', backToList);
 
+  document.getElementById('replay').addEventListener('click', () => {
+    resetGameViews();
+    startPassivePhase();
+  });
   document.getElementById('restart').addEventListener('click', backToList);
 }
 

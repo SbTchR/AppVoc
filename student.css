@@ -1,0 +1,91 @@
+/* Interface élève : la page enseignant conserve sa feuille de style. */
+.student-app {
+  --text: #14362f;
+  --muted: #456158;
+  --border: #dbe7df;
+  --card-strong: #f6faf7;
+  --shadow: 0 12px 32px rgba(20, 54, 47, .06);
+  background: #eef4ef;
+}
+.student-app .app-shell { max-width: 1010px; padding-bottom: 34px; }
+.student-app .topbar { margin-bottom: 18px; overflow: visible; }
+.brand { font-weight: 780; display: inline-flex; gap: 9px; align-items: center; color: inherit; text-decoration: none; }
+.brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #155343; color: #f6ffdb; }
+.student-app .pill-link { padding: 8px 10px; background: #fff; border-color: var(--border); font-size: .83rem; }
+.study-hero {
+  display: flex; justify-content: space-between; align-items: center; overflow: hidden;
+  min-height: 155px; padding: clamp(18px, 4vw, 36px); margin-bottom: 14px;
+  border-radius: 22px; color: #f6fff7;
+  background: #143f35 radial-gradient(ellipse at 85% 100%, #26755e, transparent 66%);
+}
+.study-kicker { font-weight: 750; font-size: .72rem; letter-spacing: .13em; text-transform: uppercase; }
+.study-hero .study-kicker { color: #d5efad; }
+.study-hero h1 { margin: 5px 0 6px; font-size: clamp(1.75rem, 4.5vw, 3.55rem); line-height: 1.07; letter-spacing: -.045em; }
+.study-hero p:last-child { color: #e3f1e6; }
+.hero-cards { display: grid; place-content: center; gap: 2px; min-width: 144px; margin: 0 12px; transform: rotate(-8deg); }
+.hero-cards span { border-radius: 11px; background: #e6f5bd; color: #163b31; padding: 12px 20px; font-size: 1.25rem; font-weight: 800; box-shadow: 0 5px 15px #1329234d; }
+.hero-cards span + span { transform: translate(22px,-4px) rotate(12deg); background: #ffe5a7; }
+.study-panel, .student-app .game-card, .student-app .final-screen { padding: clamp(14px, 3vw, 27px); border-radius: 20px; backdrop-filter: none; }
+.study-step { display: flex; gap: 9px; align-items: center; font-size: 1.05rem; line-height: 1.2; margin-bottom: 12px; }
+.study-step span { flex: 0 0 auto; background: #e1eedd; color: #184d3e; width: 1.55rem; height: 1.55rem; display: grid; place-items: center; border-radius: 8px; font-size: .82rem; }
+.student-app .field { gap: 5px; min-width: 0; margin: 0; }
+.student-app label { font-size: .85rem; color: var(--text); }
+.student-app select, .student-app .word-search input { width: 100%; min-height: 44px; min-width: 0; font-size: 16px; border: 1px solid #b9cdbf; background: #f8fbf8; border-radius: 10px; }
+.student-app :is(select,input,button,a):focus-visible { outline: 2px solid #17674f; outline-offset: 3px; transform: none; }
+.study-tools { display: grid; grid-template-columns: 1fr 1.15fr; align-items: start; gap: 10px 14px; }
+.quick-actions { display: flex; gap: 6px; }
+.quick-actions select { flex: 1; padding-inline: 7px; }
+.quick-actions button { flex: 0 0 auto; white-space: nowrap; }
+.study-hint { font-size: .82rem; line-height: 1.4; margin: 9px 0 13px; color: var(--muted); }
+.study-launch {
+  position: sticky; top: 6px; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px; margin: 0 0 12px;
+  border: 1px solid #c2d6c6; border-radius: 13px; background: #f1f8ed;
+  box-shadow: 0 3px 10px #1c402014;
+}
+.study-launch .study-step { margin-bottom: 3px; font-size: .92rem; }
+.study-launch p { font-size: .79rem; line-height: 1.2; margin-left: calc(1.55rem + 9px); }
+.student-app .btn { background: #17634e; box-shadow: none; min-height: 44px; letter-spacing: 0; }
+.student-app .btn.secondary { background: #edf4ed; color: var(--text); border-color: #c7d9cb; }
+.study-launch .btn, .quick-actions .btn { padding: 8px 11px; }
+.word-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+.word-tools .btn { min-height: 40px; padding: 6px 11px; font-size: .81rem; }
+.student-app .tag-dots { margin: 0; }
+.student-app .tag-dot { color: #111827; }
+.student-app .word-selection { grid-template-columns: repeat(auto-fill,minmax(min(100%, 265px),1fr)); gap: 7px; }
+.student-app .word-card { padding: 7px 9px; min-height: 62px; }
+.student-app .word-text { min-width: 0; overflow-wrap: anywhere; }
+.student-app .chip-group { flex: 0 0 auto; gap: 4px; }
+.student-app .chip { min-width: 44px; min-height: 44px; padding: 3px; border-radius: 9px; background: #eef4ef; }
+.student-app .chip.active { background: #17634e; color: white; border-color: #17634e; box-shadow: none; }
+.student-app .game-card, .student-app .final-screen { max-width: 690px; margin: 0 auto 14px; }
+.game-heading .study-kicker { color: #216b54; }
+.game-heading h2 { margin-top: 3px; font-size: clamp(1.25rem, 4vw, 1.9rem); letter-spacing: -.03em; }
+.game-instruction { font-size: .88rem; color: var(--muted); margin-bottom: 9px; }
+.student-app .progress-fill { background: #238065; }
+.student-app .word-display { padding: 15px 12px; border-radius: 14px; color: #163a30; background: #e8f3e6; overflow-wrap: anywhere; }
+.student-app :is(.chunk-btn,.letter-btn) { min-width: 44px; min-height: 44px; background: #f7fbf6; }
+.student-app .answer-box { min-width: 0; width: min(90vw, 460px); overflow-wrap: anywhere; }
+.student-app .final-screen p { margin-top: 9px; }
+.study-footer { color: var(--muted); font-size: .78rem; text-align: center; margin: 15px 0 4px; }
+@media (max-width: 590px) {
+  .study-tools { grid-template-columns: 1fr; }
+  .study-hero { min-height: 125px; }
+  .hero-cards { min-width: 82px; margin-right: 7px; }
+  .hero-cards span { font-size: .9rem; padding: 6px 9px; }
+  .hero-cards span + span { transform: translate(8px,-3px) rotate(12deg); }
+  .student-app .topbar { gap: 7px; }
+  .student-app .filters-row { gap: 7px; }
+  .study-launch .study-step span { display: none; }
+  .study-launch p { margin-left: 0; }
+  .launch-label { min-width: 0; }
+}
+.student-app .progress-shell { background: #eaf3e8; border-color: #cfe3d0; }
+.student-app .dot.current:not(.success):not(.error) { background: #1b7156; box-shadow: 0 0 0 3px #1b715622; }
+.student-app .feedback:empty { min-height: 0; margin-top: 0; }
+@media (min-width: 365px) and (max-width: 590px) {
+  .student-app .filters-row { flex-direction: row; }
+  .student-app .filters-row .field:first-child { flex: 0.8; }
+  .student-app .filters-row .field:last-child { flex: 1.2; }
+}

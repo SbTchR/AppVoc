@@ -5,105 +5,133 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Voc Bercher · Élève</title>
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./student.css" />
 </head>
-<body>
+<body class="student-app">
   <div class="app-shell">
     <header class="topbar">
-      <div class="logo">Voc 🇩🇪 Bercher</div>
-      <div class="top-actions">
-        <a class="pill-link" href="help.html" title="Aide / mode d'emploi">ℹ️</a>
-        <a class="pill-link" href="sos.html" title="Page SOS" target="_blank" rel="noopener">🆘</a>
-        <a class="pill-link" href="phonetique.pdf" title="Phonétique" target="_blank" rel="noopener">💬</a>
-      </div>
+      <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">Aa</span> Voc Bercher</a>
+      <nav class="top-actions" aria-label="Ressources">
+        <a class="pill-link" href="help.html">Aide</a>
+        <a class="pill-link" href="sos.html" target="_blank" rel="noopener">SOS</a>
+        <a class="pill-link" href="phonetique.pdf" target="_blank" rel="noopener">Phonétique</a>
+      </nav>
     </header>
 
     <main>
       <section id="student" class="tab-panel active">
-        <div class="card" id="selection-card">
-         <div class="filters-row">
-            <div class="field">
-              <label for="folder-filter">Dossier</label>
-              <select id="folder-filter"></select>
+        <div id="selection-card">
+          <div class="study-hero">
+            <div>
+              <p class="study-kicker">ALLEMAND · BERCHER</p>
+              <h1>À toi de jouer !</h1>
+              <p>Choisis tes mots, puis révise à ton rythme.</p>
             </div>
-            <div class="field">
-              <label for="list-selector">Liste</label>
-              <select id="list-selector"></select>
-              <div class="inline-help" id="list-meta"></div>
+            <div class="hero-cards" aria-hidden="true">
+              <span>Hallo!</span><span>Salut !</span>
             </div>
           </div>
 
-          <div class="field word-search">
-            <label for="word-search">Chercher dans la liste</label>
-            <input type="search" id="word-search" placeholder="En allemand ou en français" autocomplete="off" />
-            <div id="search-status" class="inline-help" role="status"></div>
+          <div class="card study-panel">
+            <h2 class="study-step"><span>1</span> Choisis une liste</h2>
+            <div class="filters-row">
+              <div class="field">
+                <label for="folder-filter">Année / dossier</label>
+                <select id="folder-filter"></select>
+              </div>
+              <div class="field">
+                <label for="list-selector">Liste de vocabulaire</label>
+                <select id="list-selector"></select>
+              </div>
+            </div>
+            <div class="inline-help" id="list-meta"></div>
           </div>
 
-          <div class="button-row" style="margin-bottom:8px;">
-            <button class="btn" id="start-learning" type="button">Lancer l'entraînement</button>
-            <button class="btn secondary" id="add-words" type="button" disabled>Ajouter 10 mots</button>
-            <button class="btn secondary" id="clear-selection" type="button">Tout désélectionner</button>
-            <button class="btn secondary" id="toggle-colors" type="button" style="padding:10px 12px; min-width:42px;">🎨</button>
-            <div class="tag-dots hidden" id="global-tags" style="margin-left:auto; gap:8px;">
-              <button class="tag-dot tag-blue" data-tag="blue" title="Bleu">M</button>
-              <button class="tag-dot tag-pink" data-tag="pink" title="Rose">F</button>
-              <button class="tag-dot tag-green" data-tag="green" title="Vert">N</button>
-              <button class="tag-dot tag-red" data-tag="red" title="Rouge">V</button>
-              <button class="tag-dot" data-tag="black" title="Noir">X</button>
+          <div class="card study-panel">
+            <h2 class="study-step"><span>2</span> Sélectionne tes mots</h2>
+            <div class="study-tools">
+              <div class="field word-search">
+                <label for="word-search">Rechercher un mot</label>
+                <input type="search" id="word-search" placeholder="En allemand ou en français" autocomplete="off" />
+                <div id="search-status" class="inline-help" role="status"></div>
+              </div>
+              <div class="field quick-pick">
+                <label for="quick-mode">Sélection rapide</label>
+                <div class="quick-actions">
+                  <select id="quick-mode">
+                    <option value="passive">Allemand → français</option>
+                    <option value="active">Les deux sens</option>
+                  </select>
+                  <button class="btn secondary" id="add-words" type="button" disabled>Ajouter 10 mots</button>
+                </div>
+              </div>
+            </div>
+            <p class="study-hint"><b>FR</b> = traduire en français · <b>↔</b> = réviser dans les deux sens. L’ajout rapide suit l’ordre des mots visibles.</p>
+
+            <div class="study-launch">
+              <div class="launch-label">
+                <h2 class="study-step"><span>3</span> Lance ta révision</h2>
+                <p id="selection-counter" role="status"></p>
+              </div>
+              <button class="btn" id="start-learning" type="button" disabled>Commencer</button>
             </div>
 
+            <div class="word-tools">
+              <button class="btn secondary" id="clear-selection" type="button" disabled>Désélectionner tout</button>
+              <button class="btn secondary" id="toggle-colors" type="button" aria-expanded="false" aria-controls="global-tags">🎨 Couleurs</button>
+              <div class="tag-dots hidden" id="global-tags" aria-label="Marquage grammatical">
+                <button class="tag-dot tag-blue" data-tag="blue" title="Masculin">M</button>
+                <button class="tag-dot tag-pink" data-tag="pink" title="Féminin">F</button>
+                <button class="tag-dot tag-green" data-tag="green" title="Neutre">N</button>
+                <button class="tag-dot tag-red" data-tag="red" title="Verbe">V</button>
+                <button class="tag-dot" data-tag="black" title="Retirer la couleur">X</button>
+              </div>
+            </div>
+            <div class="word-selection" id="word-selection"></div>
           </div>
-
-          <p class="muted">La sélection rapide ajoute les prochains mots visibles en passif. P : 🇩🇪 → 🇫🇷 · A : dans les deux sens.</p>
-          <div id="selection-counter" class="muted" role="status" style="font-weight:600; margin:4px 0 10px;"></div>
-          <div class="divider"></div>
-          <div class="word-selection" id="word-selection"></div>
         </div>
 
         <div id="passive-screen" class="card game-card" style="display:none;">
-          <div class="card-title">
+          <div class="card-title game-heading">
             <div>
-                    <h3>Phase 1 : <span id="passive-step-label"></span></h3>
+              <p class="study-kicker" id="passive-step-label"></p>
+              <h2 tabindex="-1">Traduis en français</h2>
             </div>
-            <div class="button-row">
-              <button class="btn secondary" id="back-to-list-passive">Quitter</button>
-            </div>
+            <button type="button" class="btn secondary" id="back-to-list-passive">Quitter</button>
           </div>
-          <div class="progress-label">
-            <span id="passive-count"></span>
-          </div>
+          <p class="game-instruction">Assemble la traduction en français avec les morceaux proposés.</p>
+          <div class="progress-label"><span id="passive-count"></span></div>
           <div class="progress-shell"><div class="progress-fill" id="passive-progress"></div></div>
-          <div class="step-dots" id="passive-dots"></div>
-          <div class="word-display" id="german-word"></div>
+          <div class="step-dots" id="passive-dots" aria-hidden="true"></div>
+          <div class="word-display" id="german-word" lang="de"></div>
            <div class="feedback" id="passive-feedback" role="status"></div>
            <div class="assembled" id="assembled-passive"></div>
           <div class="chunk-buttons" id="chunk-buttons"></div>
           <div class="button-row">
-            <button class="btn secondary" id="undo-chunk">Effacer</button>
+            <button class="btn secondary" id="undo-chunk">Retirer le dernier morceau</button>
             <button class="btn" id="validate-passive">Valider</button>
           </div>
           
         </div>
 
         <div id="active-screen" class="card game-card" style="display:none;">
-          <div class="card-title">
+          <div class="card-title game-heading">
             <div>
-              <h3>Phase 2 : <span id="active-step-label"></span></h3>
+              <p class="study-kicker" id="active-step-label"></p>
+              <h2 tabindex="-1">Traduis en allemand</h2>
             </div>
-            <div class="button-row">
-              <button class="btn secondary" id="back-to-list-active">Quitter</button>
-            </div>
+            <button type="button" class="btn secondary" id="back-to-list-active">Quitter</button>
           </div>
-          <div class="progress-label">
-            <span id="active-count"></span>
-          </div>
+          <p class="game-instruction">Assemble la traduction en allemand avec les lettres proposées.</p>
+          <div class="progress-label"><span id="active-count"></span></div>
           <div class="progress-shell"><div class="progress-fill" id="active-progress"></div></div>
-          <div class="step-dots" id="active-dots"></div>
+          <div class="step-dots" id="active-dots" aria-hidden="true"></div>
           <div class="word-display" id="french-word"></div>
           <div class="feedback" id="active-feedback" role="status"></div>
           <div class="assembled" id="assembled-active"></div>
           <div class="letter-buttons" id="letter-buttons"></div>
           <div class="button-row">
-            <button class="btn secondary" id="erase-letter">Effacer</button>
+            <button class="btn secondary" id="erase-letter">Retirer la dernière lettre</button>
             <button class="btn" id="validate-active">Valider</button>
           </div>
           
@@ -111,17 +139,16 @@
 
         <div id="final-screen" class="card final-screen" style="display:none;">
           <div class="trophy">🏆</div>
-          <h2>Bravo !</h2>
-          <br>
+          <h2 tabindex="-1">Révision terminée !</h2>
           <p id="final-message"></p>
-          <br>
           <p id="timer-result"></p>
           <div class="button-row" style="justify-content:center; margin-top:12px;">
-            <button class="btn" id="restart">Revenir à la sélection</button>
+            <button class="btn" id="replay">Rejouer les mêmes mots</button>
+            <button class="btn secondary" id="restart">Modifier ma sélection</button>
           </div>
         </div>
       </section>
-      <div>© S.Bovat</div>
+      <footer class="study-footer">Voc Bercher · © S. Bovat</footer>
     </main>
   </div>
 
