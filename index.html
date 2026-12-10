@@ -23,71 +23,133 @@
         <div id="selection-card">
           <div class="study-hero">
             <div>
-              <p class="study-kicker">ALLEMAND · BERCHER</p>
-              <h1>À toi de jouer !</h1>
+              <h1>Révise ton vocabulaire</h1>
               <p>Choisis tes mots, puis révise à ton rythme.</p>
             </div>
-            <div class="hero-cards" aria-hidden="true">
-              <span>Hallo!</span><span>Salut !</span>
-            </div>
           </div>
 
-          <div class="card study-panel">
-            <h2 class="study-step"><span>1</span> Choisis une liste</h2>
-            <div class="filters-row">
-              <div class="field">
-                <label for="folder-filter">Année / dossier</label>
-                <select id="folder-filter"></select>
-              </div>
-              <div class="field">
-                <label for="list-selector">Liste de vocabulaire</label>
-                <select id="list-selector"></select>
-              </div>
-            </div>
-            <div class="inline-help" id="list-meta"></div>
+          <div class="study-paths" role="group" aria-label="Parcours de révision">
+            <button class="btn secondary" type="button" id="path-school" aria-pressed="true" aria-controls="school-path">Par chapitre</button>
+            <button class="btn secondary" type="button" id="path-free" aria-pressed="false" aria-controls="free-path">Autres listes</button>
           </div>
 
-          <div class="card study-panel">
-            <h2 class="study-step"><span>2</span> Sélectionne tes mots</h2>
-            <div class="study-tools">
-              <div class="field word-search">
-                <label for="word-search">Rechercher un mot</label>
-                <input type="search" id="word-search" placeholder="En allemand ou en français" autocomplete="off" />
-                <div id="search-status" class="inline-help" role="status"></div>
+          <section class="card study-panel" id="school-path" aria-labelledby="school-title">
+            <h2 id="school-title">Geni@l Klick</h2>
+            <div class="school-fields">
+              <div class="field">
+                <label for="school-year">Année</label>
+                <select id="school-year" disabled>
+                  <option value="">Choisir une année</option>
+                  <option>9H</option>
+                  <option>10H</option>
+                  <option>11H</option>
+                </select>
               </div>
-              <div class="field quick-pick">
-                <label for="quick-mode">Sélection rapide</label>
-                <div class="quick-actions">
-                  <select id="quick-mode">
-                    <option value="passive">Allemand → français</option>
-                    <option value="active">Les deux sens</option>
-                  </select>
-                  <button class="btn secondary" id="add-words" type="button" disabled>Ajouter 10 mots</button>
+              <div class="field">
+                <label for="school-profile">Profil</label>
+                <select id="school-profile" disabled>
+                  <option value="">Choisir un profil</option>
+                  <option value="VG1">VG niveau 1</option>
+                  <option value="VG2">VG niveau 2</option>
+                  <option value="VP">VP</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="school-chapter">Chapitre</label>
+                <select id="school-chapter" disabled><option value="">Choisir un chapitre</option></select>
+              </div>
+            </div>
+            <p class="inline-help" id="school-status" role="status">Chargement des chapitres…</p>
+            <div class="field school-part" id="school-part-field" hidden>
+              <label for="school-part">Partie du chapitre</label>
+              <select id="school-part" aria-describedby="school-part-note"></select>
+              <p class="inline-help" id="school-part-note"></p>
+            </div>
+
+            <section class="school-picker" id="school-picker" aria-labelledby="school-picker-title" hidden>
+              <h3 id="school-picker-title">Coche les mots à réviser</h3>
+              <div class="school-modes">
+                <div class="school-mode school-mode--active">
+                  <strong>Actif : savoir dire et écrire</strong>
+                  <span>Allemand ↔ français</span>
+                </div>
+                <div class="school-mode school-mode--passive">
+                  <strong>Passif : savoir comprendre</strong>
+                  <span>Allemand → français</span>
                 </div>
               </div>
-            </div>
-            <p class="study-hint"><b>FR</b> = traduire en français · <b>↔</b> = réviser dans les deux sens. L’ajout rapide suit l’ordre des mots visibles.</p>
+              <div class="field word-search">
+                <label for="school-search">Rechercher un mot</label>
+                <input id="school-search" type="search" placeholder="En allemand ou en français" autocomplete="off" />
+                <p class="inline-help" id="school-search-status" role="status"></p>
+              </div>
+              <div class="study-launch school-selection-bar">
+                <p id="school-count" role="status"></p>
+                <div class="button-row">
+                  <button class="btn secondary" id="school-clear" type="button" disabled>Tout décocher</button>
+                  <button class="btn" id="school-start" type="button" disabled>Commencer</button>
+                </div>
+              </div>
+              <div class="school-word-list" id="school-words"></div>
+              <p class="inline-help" id="school-pending"></p>
+            </section>
+          </section>
 
-            <div class="study-launch">
-              <div class="launch-label">
-                <h2 class="study-step"><span>3</span> Lance ta révision</h2>
+          <div id="free-path" hidden>
+            <div class="card study-panel">
+              <h2 class="study-step">Choisis une liste</h2>
+              <div class="filters-row">
+                <div class="field">
+                  <label for="folder-filter">Année / dossier</label>
+                  <select id="folder-filter"></select>
+                </div>
+                <div class="field">
+                  <label for="list-selector">Liste de vocabulaire</label>
+                  <select id="list-selector"></select>
+                </div>
+              </div>
+              <div class="inline-help" id="list-meta"></div>
+            </div>
+
+            <div class="card study-panel">
+              <h2 class="study-step">Sélectionne tes mots</h2>
+              <div class="study-tools">
+                <div class="field word-search">
+                  <label for="word-search">Rechercher un mot</label>
+                  <input type="search" id="word-search" placeholder="En allemand ou en français" autocomplete="off" />
+                  <div id="search-status" class="inline-help" role="status"></div>
+                </div>
+                <div class="field quick-pick">
+                  <label for="quick-mode">Sélection rapide</label>
+                  <div class="quick-actions">
+                    <select id="quick-mode">
+                      <option value="passive">Allemand → français</option>
+                      <option value="active">Les deux sens</option>
+                    </select>
+                    <button class="btn secondary" id="add-words" type="button" disabled>Ajouter 10 mots</button>
+                  </div>
+                </div>
+              </div>
+              <p class="study-hint"><b>FR</b> = traduire en français · <b>↔</b> = réviser dans les deux sens. L’ajout rapide suit l’ordre des mots visibles.</p>
+
+              <div class="study-launch">
                 <p id="selection-counter" role="status"></p>
+                <button class="btn" id="start-learning" type="button" disabled>Commencer</button>
               </div>
-              <button class="btn" id="start-learning" type="button" disabled>Commencer</button>
-            </div>
 
-            <div class="word-tools">
-              <button class="btn secondary" id="clear-selection" type="button" disabled>Désélectionner tout</button>
-              <button class="btn secondary" id="toggle-colors" type="button" aria-expanded="false" aria-controls="global-tags">🎨 Couleurs</button>
-              <div class="tag-dots hidden" id="global-tags" aria-label="Marquage grammatical">
-                <button class="tag-dot tag-blue" data-tag="blue" title="Masculin">M</button>
-                <button class="tag-dot tag-pink" data-tag="pink" title="Féminin">F</button>
-                <button class="tag-dot tag-green" data-tag="green" title="Neutre">N</button>
-                <button class="tag-dot tag-red" data-tag="red" title="Verbe">V</button>
-                <button class="tag-dot" data-tag="black" title="Retirer la couleur">X</button>
+              <div class="word-tools">
+                <button class="btn secondary" id="clear-selection" type="button" disabled>Désélectionner tout</button>
+                <button class="btn secondary" id="toggle-colors" type="button" aria-expanded="false" aria-controls="global-tags">🎨 Couleurs</button>
+                <div class="tag-dots hidden" id="global-tags" aria-label="Marquage grammatical">
+                  <button class="tag-dot tag-blue" data-tag="blue" title="Masculin">M</button>
+                  <button class="tag-dot tag-pink" data-tag="pink" title="Féminin">F</button>
+                  <button class="tag-dot tag-green" data-tag="green" title="Neutre">N</button>
+                  <button class="tag-dot tag-red" data-tag="red" title="Verbe">V</button>
+                  <button class="tag-dot" data-tag="black" title="Retirer la couleur">X</button>
+                </div>
               </div>
+              <div class="word-selection" id="word-selection"></div>
             </div>
-            <div class="word-selection" id="word-selection"></div>
           </div>
         </div>
 
@@ -99,18 +161,18 @@
             </div>
             <button type="button" class="btn secondary" id="back-to-list-passive">Quitter</button>
           </div>
-          <p class="game-instruction">Assemble la traduction en français avec les morceaux proposés.</p>
           <div class="progress-label"><span id="passive-count"></span></div>
           <div class="progress-shell"><div class="progress-fill" id="passive-progress"></div></div>
           <div class="step-dots" id="passive-dots" aria-hidden="true"></div>
           <div class="word-display" id="german-word" lang="de"></div>
-           <div class="feedback" id="passive-feedback" role="status"></div>
-           <div class="assembled" id="assembled-passive"></div>
-          <div class="chunk-buttons" id="chunk-buttons"></div>
-          <div class="button-row">
-            <button class="btn secondary" id="undo-chunk">Retirer le dernier morceau</button>
-            <button class="btn" id="validate-passive">Valider</button>
-          </div>
+          <form class="passive-form" id="passive-form" autocomplete="off">
+            <div class="field">
+              <label for="passive-answer">Ta réponse en français</label>
+              <input id="passive-answer" type="text" autocapitalize="none" spellcheck="false" autocorrect="off" enterkeyhint="done" />
+            </div>
+            <button class="btn" id="validate-passive" type="submit" disabled>Valider</button>
+          </form>
+          <div class="feedback" id="passive-feedback" role="status"></div>
           
         </div>
 
@@ -153,13 +215,13 @@
   </div>
 
   <div id="answer-overlay" class="answer-overlay hidden">
-    <div class="answer-box">
+    <div class="answer-box" role="alert">
       <div class="answer-src" id="overlay-src"></div>
       <div class="answer-dst" id="overlay-dst"></div>
-      <div class="answer-countdown" id="overlay-countdown"></div>
+      <div class="answer-countdown" id="overlay-countdown" aria-hidden="true"></div>
     </div>
   </div>
 
-  <script src="./app.js" defer></script>
+  <script src="./app.js" type="module"></script>
 </body>
 </html>

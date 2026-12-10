@@ -1,3 +1,6 @@
+import { matchesFrenchAnswer, normalizeAnswer, searchKey } from './answers.js';
+import { initSchoolReview } from './school-review.js';
+
 // Clés de stockage
 const STORAGE_KEY = 'voc-app-lists-v2';
 const NOTES_KEY = 'voc-app-notes-v1';
@@ -142,12 +145,11 @@ let passiveErrorThisRound = false;
 let activeErrorThisRound = false;
 let currentIndex = 0;
 let phase = 'idle';
-let chunkStack = [];
 let targetSanitized = '';
-let userChunkInput = '';
 let userLetterInput = '';
 let letterStack = [];
 let startTime = 0;
+let sessionStartButton;
 let currentColorMode = null;
 let colorPaletteEnabled = false;
 
@@ -172,8 +174,9 @@ const passiveScreen = document.getElementById('passive-screen');
 const activeScreen = document.getElementById('active-screen');
 const finalScreen = document.getElementById('final-screen');
 const germanWordEl = document.getElementById('german-word');
-const assembledPassive = document.getElementById('assembled-passive');
-const chunkButtons = document.getElementById('chunk-buttons');
+const passiveForm = document.getElementById('passive-form');
+const passiveAnswer = document.getElementById('passive-answer');
+const passiveSubmit = document.getElementById('validate-passive');
 const passiveFeedback = document.getElementById('passive-feedback');
 const passiveProgress = document.getElementById('passive-progress');
 const passiveDots = document.getElementById('passive-dots');
@@ -207,8 +210,7 @@ function safeParse(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : fallback;
-  } catch (e) {
-    localStorage.removeItem(key);
+  } catch {
     return fallback;
   }
 }
@@ -222,23 +224,6 @@ function ensureDefaultPresence(arr) {
   return hasDefault ? arr : [defaultList, ...arr];
 }
 
-function normalizeAnswer(str) {
-  return str
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[\s'’\-.,;:!?]/g, '');
-}
-
-function searchKey(value) {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/ß/g, 'ss')
-    .replace(/’/g, "'");
-}
-
 function shuffle(array) {
   for (let i = array.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -249,17 +234,19 @@ function shuffle(array) {
 
 // Chargement / sauvegarde
 function loadLists() {
-  lists = safeParse(STORAGE_KEY, []);
-  lists = ensureDefaultPresence(lists);
+  const cached = safeParse(STORAGE_KEY, []);
+  lists = ensureDefaultPresence(Array.isArray(cached) ? cached : []);
   saveLists();
 }
 
 function saveLists() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(lists));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(lists));
+  } catch { /* La révision fonctionne aussi sans stockage. */ }
 }
 
 function loadNotes() {
-  wordNotes = safeParse(NOTES_KEY, {});
+  wordNotes = safeParse(NOTES_KEY, {}) || {};
   Object.keys(wordNotes).forEach((listId) => {
     Object.keys(wordNotes[listId]).forEach((idx) => {
       const val = wordNotes[listId][idx];
@@ -272,7 +259,9 @@ function loadNotes() {
 }
 
 function saveNotes() {
-  localStorage.setItem(NOTES_KEY, JSON.stringify(wordNotes));
+  try {
+    localStorage.setItem(NOTES_KEY, JSON.stringify(wordNotes));
+  } catch { /* Les annotations restent disponibles pour cette visite. */ }
 }
 
 // Listes distantes (lists.json committé)
@@ -290,7 +279,9 @@ async function fetchLocalListsJson() {
 
 function applyRemoteLists(remoteLists) {
   if (!remoteLists || !remoteLists.length) return false;
-  lists = ensureDefaultPresence(cloneLists(remoteLists));
+  const published = ensureDefaultPresence(cloneLists(remoteLists));
+  if (JSON.stringify(lists) === JSON.stringify(published)) return true;
+  lists = published;
   saveLists();
   if (!lists.find((l) => l.id === currentListId)) currentListId = lists[0].id;
   cleanupNotes();
@@ -622,56 +613,7 @@ function getSelectedWords() {
 }
 
 // Jeu
-const alphabet = 'abcdefghijklmnopqrstuvwxyzäöüß';
 const alphabetExtended = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzäöüß ';
-
-function chunkWordForPassive(word) {
-  const chunks = [];
-  const trimmed = word.trim();
-  if (!trimmed.length) return chunks;
-  // première lettre seule
-  chunks.push(trimmed[0]);
-  let rest = trimmed.slice(1);
-  while (rest.length) {
-    const size = Math.min(3, Math.max(1, Math.floor(Math.random() * 3) + 1, rest.length));
-    chunks.push(rest.slice(0, size));
-    rest = rest.slice(size);
-  }
-  return chunks;
-}
-
-function buildIntruderPool(words, exclude) {
-  const pool = [];
-  (words || []).forEach((w) => {
-    if (!w) return;
-    const val = typeof w === 'string' ? w : `${w.french || ''}${w.german || ''}`;
-    if (exclude && val === exclude) return;
-    pool.push(...Array.from(val.replace(/\s+/g, '')));
-  });
-  return pool;
-}
-
-function randomIntruderChunk(pool, len) {
-  if (!pool.length) return null;
-  let res = '';
-  for (let i = 0; i < len; i++) {
-    res += pool[Math.floor(Math.random() * pool.length)];
-  }
-  return res;
-}
-
-function buildChunks(word, contextWords = []) {
-  const trimmed = word.trim();
-  const chunks = chunkWordForPassive(trimmed);
-  const options = [...chunks];
-  const pool = buildIntruderPool(contextWords, trimmed);
-  while (options.length < chunks.length + 3) {
-    const size = Math.floor(Math.random() * 3) + 1; // 1 à 3
-    const candidate = randomIntruderChunk(pool, size) || randomIntruderChunk(Array.from(alphabetExtended), size);
-    if (candidate && !options.includes(candidate)) options.push(candidate);
-  }
-  return { targetRaw: trimmed, targetNormalized: normalizeAnswer(trimmed), options: shuffle(options) };
-}
 
 function buildLetters(word) {
   const raw = word.trim();
@@ -683,7 +625,7 @@ function buildLetters(word) {
     const intruder = alphabetExtended[Math.floor(Math.random() * alphabetExtended.length)];
     letters.push(intruder);
   }
-  return { targetRaw: raw, targetNormalized: normalizeAnswer(raw), letters: shuffle(letters), counts };
+  return { targetNormalized: normalizeAnswer(raw), letters: shuffle(letters), counts };
 }
 
 function updateDots(container, total, current, results) {
@@ -703,8 +645,9 @@ function updateProgress(progressEl, labelEl, countEl, current, total, phaseLabel
   const percent = Math.min(100, Math.round((current / total) * 100));
   progressEl.style.width = `${percent}%`;
   const displayIndex = Math.min(current + 1, total);
+  const remaining = Math.max(0, total - current);
   labelEl.textContent = `${phaseLabel} · ${displayIndex} / ${total}`;
-  countEl.textContent = `${Math.max(0, total - current)} restant(s)`;
+  countEl.textContent = `${remaining} restant${remaining > 1 ? 's' : ''}`;
 }
 
 function resetGameViews() {
@@ -716,12 +659,11 @@ function resetGameViews() {
   selectionCard.style.display = 'block';
   passiveFeedback.textContent = '';
   activeFeedback.textContent = '';
-  chunkButtons.innerHTML = '';
+  passiveAnswer.value = '';
+  passiveSubmit.disabled = true;
   letterButtons.innerHTML = '';
-  assembledPassive.textContent = '';
   assembledActive.textContent = '';
-  chunkStack = [];
-  userChunkInput = '';
+  letterStack = [];
   userLetterInput = '';
   passiveResults = [];
   activeResults = [];
@@ -731,8 +673,10 @@ function resetGameViews() {
   hideOverlay();
 }
 
-function startPassivePhase() {
-  const selection = getSelectedWords();
+function startReview(selection, originButton) {
+  if (!selection.passiveWords.length) return;
+  resetGameViews();
+  sessionStartButton = originButton;
   passiveWords = selection.passiveWords;
   activeWords = selection.activeWords;
   phase = 'passive';
@@ -756,10 +700,6 @@ function renderPassiveWord() {
       passiveResults = new Array(passiveQueue.length).fill(null);
       currentIndex = 0;
       passiveErrorThisRound = false;
-      userChunkInput = '';
-      chunkStack = [];
-      assembledPassive.textContent = 'Assemble la traduction';
-      chunkButtons.innerHTML = '';
       return renderPassiveWord();
     } else {
       if (activeWords.length > 0) {
@@ -772,47 +712,20 @@ function renderPassiveWord() {
   }
   const word = passiveQueue[currentIndex];
   germanWordEl.textContent = word.german;
-  const currentList = lists.find((l) => l.id === currentListId);
-  const { targetNormalized, options } = buildChunks(word.french, currentList ? currentList.words : []);
-  targetSanitized = targetNormalized;
-  userChunkInput = '';
-  chunkStack = [];
-  assembledPassive.textContent = 'Assemble la traduction';
-  chunkButtons.innerHTML = '';
-  options.forEach((chunk) => {
-    const btn = document.createElement('button');
-    btn.className = 'chunk-btn';
-    btn.textContent = chunk.replace(/ /g, '␣');
-    btn.dataset.raw = chunk;
-    btn.addEventListener('click', () => {
-      if (inputLocked || btn.classList.contains('used')) return;
-      btn.classList.add('used');
-      userChunkInput += chunk;
-      chunkStack.push({ chunk, btn });
-      assembledPassive.textContent = userChunkInput;
-    });
-    chunkButtons.appendChild(btn);
-  });
+  passiveAnswer.value = '';
+  passiveSubmit.disabled = true;
   updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
   updateProgress(passiveProgress, passiveStepLabel, passiveCount, currentIndex, passiveWords.length, 'Allemand → français');
   passiveFeedback.className = 'feedback';
   passiveFeedback.textContent = '';
 }
 
-function undoChunk() {
-  if (inputLocked) return;
-  const last = chunkStack.pop();
-  if (!last) return;
-  const { chunk, btn } = last;
-  userChunkInput = userChunkInput.slice(0, -chunk.length);
-  btn.classList.remove('used');
-  assembledPassive.textContent = userChunkInput || 'Assemble la traduction';
-}
-
-function validatePassive() {
-  if (phase !== 'passive' || inputLocked || !userChunkInput.trim()) return;
+function validatePassive(event) {
+  event.preventDefault();
+  if (phase !== 'passive' || inputLocked || !passiveAnswer.value.trim()) return;
   const word = passiveQueue[currentIndex];
-  const isCorrect = normalizeAnswer(userChunkInput) === targetSanitized;
+  const isCorrect = matchesFrenchAnswer(passiveAnswer.value, word.french);
+  passiveSubmit.disabled = true;
   passiveResults[currentIndex] = isCorrect;
   if (isCorrect) {
     passiveFeedback.textContent = `${word.french}`;
@@ -820,6 +733,7 @@ function validatePassive() {
     updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
     currentIndex++;
     inputLocked = true;
+    passiveAnswer.focus({ preventScroll: true });
     advanceTimer = setTimeout(() => {
       advanceTimer = null;
       passiveFeedback.textContent = '';
@@ -831,10 +745,12 @@ function validatePassive() {
     passiveFeedback.textContent = ``;
     passiveFeedback.className = 'feedback';
     passiveErrorThisRound = true;
+    passiveAnswer.blur();
     showOverlay(word.german, word.french, false, () => {
       updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
       currentIndex++;
       renderPassiveWord();
+      if (phase === 'passive') passiveAnswer.focus({ preventScroll: true });
     });
     return;
   }
@@ -878,8 +794,6 @@ function renderActiveWord() {
   letterStack = [];
   assembledActive.textContent = 'Assemble la traduction';
   letterButtons.innerHTML = '';
-  const buttonCounts = {};
-  letters.forEach((letter) => { buttonCounts[letter] = (buttonCounts[letter] || 0) + 1; });
   const uniqueLetters = shuffle(Array.from(new Set(letters)));
   uniqueLetters.forEach((letter) => {
     const btn = document.createElement('button');
@@ -969,14 +883,17 @@ function finishSession() {
   const seconds = elapsed % 60;
   timerResult.textContent = `Temps : ${minutes} min ${seconds < 10 ? '0' : ''}${seconds} sec`;
   const total = passiveWords.length;
-  finalMessage.textContent = `${total} mots révisés, dont ${activeWords.length} dans les deux sens.`;
+  const reviewed = total === 1 ? '1 mot révisé' : `${total} mots révisés`;
+  finalMessage.textContent = activeWords.length
+    ? `${reviewed}, dont ${activeWords.length} dans les deux sens.`
+    : `${reviewed} en traduisant vers le français.`;
   showGameHeading(finalScreen);
 }
 
 function backToList() {
   phase = 'idle';
   resetGameViews();
-  startButton.focus();
+  sessionStartButton?.focus();
 }
 
 function clearSelection() {
@@ -1008,13 +925,8 @@ function initEvents() {
   });
 
   startButton.addEventListener('click', () => {
-    const { passiveCount } = getSelectedWords();
-    if (passiveCount < 4) {
-      alert('Sélectionne au moins 4 mots.');
-      return;
-    }
-    resetGameViews();
-    startPassivePhase();
+    const selection = getSelectedWords();
+    if (selection.passiveCount >= 4) startReview(selection, startButton);
   });
 
   wordSearch.addEventListener('input', filterWords);
@@ -1043,8 +955,13 @@ function initEvents() {
     globalTags.classList.add('hidden');
   }
 
-  document.getElementById('undo-chunk').addEventListener('click', undoChunk);
-  document.getElementById('validate-passive').addEventListener('click', validatePassive);
+  passiveAnswer.addEventListener('beforeinput', (event) => {
+    if (inputLocked) event.preventDefault();
+  });
+  passiveAnswer.addEventListener('input', () => {
+    passiveSubmit.disabled = inputLocked || !passiveAnswer.value.trim();
+  });
+  passiveForm.addEventListener('submit', validatePassive);
   document.getElementById('back-to-list-passive').addEventListener('click', backToList);
 
   document.getElementById('erase-letter').addEventListener('click', eraseLetter);
@@ -1052,14 +969,14 @@ function initEvents() {
   document.getElementById('back-to-list-active').addEventListener('click', backToList);
 
   document.getElementById('replay').addEventListener('click', () => {
-    resetGameViews();
-    startPassivePhase();
+    startReview({ passiveWords, activeWords }, sessionStartButton);
   });
   document.getElementById('restart').addEventListener('click', backToList);
 }
 
 // Bootstrap
 async function bootstrap() {
+  initSchoolReview(startReview);
   loadLists();
   loadNotes();
   cleanupNotes();
