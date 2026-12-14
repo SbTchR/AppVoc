@@ -71,14 +71,42 @@
 #passive-answer:empty::before { content: '…'; color: var(--muted); }
 #passive-keyboard {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(44px, calc((100% - 45px) / 10)), 1fr));
-  gap: 5px;
-  margin-top: 10px;
+  gap: 6px;
+  max-width: 570px;
+  margin: 10px auto 0;
 }
-#passive-keyboard .letter-btn { min-height: 48px; border-color: #d5d0e9; font-size: 1.25rem; box-shadow: 0 2px 0 #dfdbef; }
-#passive-keyboard .keyboard-action { background: #ece8fa; }
-#passive-keyboard .keyboard-space { grid-column: span 2; font-size: .9rem; }
-#passive-keyboard .letter-btn:active { background: #e3ddff; box-shadow: none; transform: translateY(1px); }
+.keyboard-row { display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); }
+#passive-keyboard .letter-btn {
+  grid-column: span 2;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 0;
+  margin-inline: 1px;
+  border-radius: 8px;
+  background: var(--key-bg, #f8f7ff);
+  border-color: var(--key-border, #d5d0e9);
+  color: var(--key-ink, var(--text));
+  font-size: clamp(1rem, 4.5vw, 1.25rem);
+  text-transform: uppercase;
+  box-shadow: 0 2px 0 var(--key-border, #d5d0e9);
+}
+#passive-keyboard .keyboard-row--middle > :first-child { grid-column: 2 / span 2; }
+#passive-keyboard .keyboard-row--bottom > :first-child { grid-column: 3 / span 2; }
+#passive-keyboard .keyboard-action { --key-bg: #ece8fa; }
+#passive-keyboard .keyboard-delete { grid-column: 19 / -1; }
+#passive-keyboard .keyboard-space {
+  grid-column: 4 / -4;
+  min-height: 50px;
+  font-size: .95rem;
+  text-transform: none;
+}
+#passive-keyboard [data-key="a"] { --key-bg: #dff4e5; --key-border: #94c8a3; --key-ink: #174b30; }
+#passive-keyboard [data-key="e"] { --key-bg: #dcecff; --key-border: #94b7ed; --key-ink: #1e407c; }
+#passive-keyboard [data-key="i"] { --key-bg: #eae1fa; --key-border: #bba0e0; --key-ink: #4e3075; }
+#passive-keyboard [data-key="o"] { --key-bg: #ffe1df; --key-border: #ea9e9a; --key-ink: #782f32; }
+#passive-keyboard [data-key="u"] { --key-bg: #ffefbc; --key-border: #dbc16f; --key-ink: #664600; }
+#passive-keyboard [data-key="y"] { --key-bg: #fbe1f0; --key-border: #dca1c3; --key-ink: #702d57; }
+#passive-keyboard .letter-btn:active { filter: brightness(.93); box-shadow: none; transform: translateY(1px); }
 .student-app .letter-buttons { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 6px; }
 .student-app .letter-btn { min-width: 44px; min-height: 44px; padding: 6px 4px; font-size: 1.1rem; background: #f8f7ff; }
 .student-app .assembled { overflow-wrap: anywhere; }
@@ -176,6 +204,8 @@
 .top-actions [aria-current="page"] { box-shadow: inset 0 -3px var(--ink); }
 .back-link { display: inline-block; padding-block: 12px; }
 @media (max-width: 480px) {
+  #passive-keyboard { margin-inline: -12px; }
+  #passive-keyboard .letter-btn:focus-visible { outline-offset: -2px; }
   #passive-screen .game-heading { margin-bottom: 6px; }
   #passive-screen .progress-label { font-size: .85rem; }
   #passive-dots { display: none; }

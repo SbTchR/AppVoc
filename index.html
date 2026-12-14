@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Voc Bercher · Élève</title>
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./student.css?v=clavier" />
+  <link rel="stylesheet" href="./student.css?v=qwertz" />
 </head>
 <body class="student-app">
   <div class="app-shell">
@@ -163,10 +163,17 @@
             </div>
             <button class="btn" id="validate-passive" type="button" disabled>Valider</button>
           </div>
-          <div id="passive-keyboard" role="group" aria-label="Clavier AZERTY">
-            <button class="letter-btn keyboard-action" type="button" data-key="’" aria-label="Apostrophe">’</button>
-            <button class="letter-btn keyboard-action keyboard-space" type="button" data-key=" ">Espace</button>
-            <button class="letter-btn keyboard-action" type="button" data-key="Backspace" aria-label="Effacer">⌫</button>
+          <div id="passive-keyboard" role="group" aria-label="Clavier QWERTZ">
+            <div class="keyboard-row" data-letters="qwertzuiop">
+              <button class="letter-btn keyboard-action" type="button" data-key="’" aria-label="Apostrophe">’</button>
+            </div>
+            <div class="keyboard-row keyboard-row--middle" data-letters="asdfghjkl"></div>
+            <div class="keyboard-row keyboard-row--bottom" data-letters="yxcvbnm">
+              <button class="letter-btn keyboard-action keyboard-delete" type="button" data-key="Backspace" aria-label="Effacer">⌫</button>
+            </div>
+            <div class="keyboard-row">
+              <button class="letter-btn keyboard-action keyboard-space" type="button" data-key=" ">Espace</button>
+            </div>
           </div>
           <section id="group-panel" hidden aria-label="Compléter la traduction">
             <p class="study-hint">Choisis les groupes dans l’ordre. Attention aux deux intrus !</p>
@@ -231,6 +238,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=clavier" type="module"></script>
+  <script src="./app.js?v=qwertz" type="module"></script>
 </body>
 </html>

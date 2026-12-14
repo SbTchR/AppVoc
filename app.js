@@ -1026,16 +1026,18 @@ function initEvents() {
     globalTags.classList.add('hidden');
   }
 
-  const letterKeys = document.createDocumentFragment();
-  for (const letter of 'azertyuiopqsdfghjklmwxcvbn') {
-    const key = document.createElement('button');
-    key.type = 'button';
-    key.className = 'letter-btn';
-    key.dataset.key = letter;
-    key.textContent = letter;
-    letterKeys.append(key);
+  for (const row of passiveKeyboard.querySelectorAll('[data-letters]')) {
+    const letterKeys = document.createDocumentFragment();
+    for (const letter of row.dataset.letters) {
+      const key = document.createElement('button');
+      key.type = 'button';
+      key.className = 'letter-btn';
+      key.dataset.key = letter;
+      key.textContent = letter;
+      letterKeys.append(key);
+    }
+    row.prepend(letterKeys);
   }
-  passiveKeyboard.prepend(letterKeys);
   passiveKeyboard.addEventListener('click', event => {
     const key = event.target.closest('button[data-key]');
     if (key) editPassiveAnswer(key.dataset.key);
