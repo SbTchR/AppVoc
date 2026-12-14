@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Voc Bercher · Élève</title>
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./student.css?v=phrase-12" />
+  <link rel="stylesheet" href="./student.css?v=frontieres" />
 </head>
 <body class="student-app">
   <div class="app-shell">
@@ -141,7 +141,6 @@
             </div>
             <button type="button" class="btn secondary" id="back-to-list-active">Quitter</button>
           </div>
-          <p class="game-instruction">Assemble la traduction en allemand avec les lettres proposées.</p>
           <div class="progress-label"><span id="active-count"></span></div>
           <div class="progress-shell"><div class="progress-fill" id="active-progress"></div></div>
           <div class="step-dots" id="active-dots" aria-hidden="true"></div>
@@ -149,6 +148,7 @@
           <div class="feedback" id="active-feedback" role="status"></div>
           <div class="assembled" id="assembled-active"></div>
           <div class="letter-buttons" id="letter-buttons"></div>
+          <button class="letter-btn" id="active-space" type="button" disabled>Espace</button>
           <div class="button-row">
             <button class="btn secondary" id="erase-letter">Retirer la dernière lettre</button>
             <button class="btn" id="validate-active">Valider</button>
@@ -183,6 +183,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=phrase-12" type="module"></script>
+  <script src="./app.js?v=frontieres" type="module"></script>
 </body>
 </html>

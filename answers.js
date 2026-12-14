@@ -53,17 +53,16 @@ export function matchesFrenchAnswer(value, translation) {
 
 const articlePattern = /^(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/i;
 const phrasePrefixLength = 3;
-const phraseGroupCount = 3;
 const groupSize = 3;
-const phraseLetterCutoff = phrasePrefixLength + phraseGroupCount * groupSize;
+const phraseLetterCutoff = 12;
 
 function wordTokens(value) {
-  return [...value.matchAll(/[\p{L}\p{N}](?:\S*[\p{L}\p{N}])?/gu)];
+  return [...value.matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)];
 }
 
 function startsWithThree(form) {
   return form.match(/\p{L}/gu)?.length > phraseLetterCutoff &&
-    wordTokens(form.replace(articlePattern, '')).length > 1;
+    form.replace(articlePattern, '').split(/\s+/).filter(part => /\p{L}/u.test(part)).length > 1;
 }
 
 export function frenchStartLength(translation) {
@@ -71,17 +70,16 @@ export function frenchStartLength(translation) {
 }
 
 function remainingGroups(letters, count, word, hasWordStage) {
-  const wordStageStart = hasWordStage ? Math.max(phraseLetterCutoff, count) : letters.length;
-  const boundary = letters[wordStageStart]?.index ?? word.length;
+  const tokens = wordTokens(word);
+  const tokenStarts = new Set(tokens.map(token => token.index));
+  const firstUntyped = letters[count]?.index ?? word.length;
+  const thirteenthLetter = letters.filter(letter => /\p{L}/u.test(letter[0]))[phraseLetterCutoff]?.index ?? word.length;
+  const cutoffIndex = Math.max(firstUntyped, thirteenthLetter);
+  // Déplacer la coupure au prochain début de mot si elle tombe au milieu.
   const wholeWords = hasWordStage
-    ? wordTokens(word).filter(token => token.index + token[0].length > boundary)
+    ? tokens.filter(token => token.index >= cutoffIndex)
     : [];
-  const firstWord = wholeWords[0];
-  // La douzième lettre peut couper un mot. Afficher le mot entier et
-  // ajouter seulement ses lettres manquantes quand il est sélectionné.
-  const wordOverlap = firstWord
-    ? letters.slice(0, wordStageStart).filter(letter => letter.index >= firstWord.index).length
-    : 0;
+  const wordStageBoundary = wholeWords[0]?.index ?? word.length;
   const groups = [];
   const separators = [];
   let group = '';
@@ -91,8 +89,8 @@ function remainingGroups(letters, count, word, hasWordStage) {
     const letter = letters[i];
     const separator = word.slice(previous.index + previous[0].length, letter.index);
     separators.push(separator);
-    if (i >= wordStageStart) continue;
-    if (size === groupSize || (!hasWordStage && size > 0 && /\s/.test(separator))) {
+    if (letter.index >= wordStageBoundary) continue;
+    if (size === groupSize || (size > 0 && tokenStarts.has(letter.index))) {
       groups.push(group);
       group = '';
       size = 0;
@@ -105,7 +103,6 @@ function remainingGroups(letters, count, word, hasWordStage) {
     groups: [...groups, ...wholeWords.map(token => token[0])],
     separators,
     wordGroupIndex: groups.length,
-    wordOverlap,
   };
 }
 

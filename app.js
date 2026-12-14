@@ -1,4 +1,4 @@
-import { matchesFrenchAnswer, normalizeAnswer, frenchPuzzle, frenchStartLength } from './answers.js?v=phrase-12';
+import { matchesFrenchAnswer, normalizeAnswer, frenchPuzzle, frenchStartLength } from './answers.js?v=frontieres';
 import { bindReviewMark } from './known-words.js';
 import { celebrate, signalSuccess } from './success.js';
 import { initSchoolReview } from './school-review.js?v=par-chapitre';
@@ -40,6 +40,7 @@ const passiveStepLabel = document.getElementById('passive-step-label');
 
 const activeFeedback = document.getElementById('active-feedback');
 const letterButtons = document.getElementById('letter-buttons');
+const activeSpace = document.getElementById('active-space');
 const assembledActive = document.getElementById('assembled-active');
 const frenchWordEl = document.getElementById('french-word');
 const activeProgress = document.getElementById('active-progress');
@@ -113,15 +114,16 @@ function showOverlay(src, dst, success, onDone) {
 }
 
 // Jeu
-const alphabetExtended = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzäöüß ';
+const alphabetExtended = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzäöüß';
 
 function buildLetters(word) {
   const raw = word.trim();
   const chars = Array.from(raw);
   const counts = {};
   chars.forEach((c) => { counts[c] = (counts[c] || 0) + 1; });
-  const letters = [...chars];
-  while (letters.length < chars.length + 3) {
+  const letters = chars.filter(letter => letter !== ' ');
+  const total = letters.length + 3;
+  while (letters.length < total) {
     const intruder = alphabetExtended[Math.floor(Math.random() * alphabetExtended.length)];
     letters.push(intruder);
   }
@@ -302,9 +304,7 @@ function updateGroupStage(restoreFocus = false) {
   groupTiles.hidden = showWords;
   wordTiles.hidden = !showWords;
   groupHint.textContent = showWords
-    ? puzzle.wordOverlap
-      ? 'Complète le mot commencé, puis place les autres mots dans l’ordre. Attention aux deux intrus !'
-      : 'Place les mots entiers dans l’ordre. Attention aux deux intrus !'
+    ? 'Place les mots entiers dans l’ordre. Attention aux deux intrus !'
     : 'Choisis les groupes dans l’ordre. Attention aux deux intrus !';
   if (restoreFocus || stageChanged) {
     const visibleTiles = showWords ? wordTiles : groupTiles;
@@ -325,11 +325,7 @@ function focusPassiveAnswer() {
 }
 
 function updateGroupAnswer() {
-  const letters = pickedGroups.flatMap((button, i) => {
-    const tileLetters = button.textContent.match(/[\p{L}\p{N}]/gu) ?? [];
-    const partlyTypedWord = i === puzzle.wordGroupIndex && button.textContent === puzzle.groups[i];
-    return partlyTypedWord ? tileLetters.slice(puzzle.wordOverlap) : tileLetters;
-  });
+  const letters = pickedGroups.map(button => button.textContent).join('').match(/[\p{L}\p{N}]/gu) ?? [];
   const prefix = typedPrefix.trimEnd();
   const rest = letters.map((letter, i) => {
     const separator = puzzle.separators[i] ?? '';
@@ -423,46 +419,42 @@ function renderActiveWord() {
   letterStack = [];
   assembledActive.textContent = 'Assemble la traduction';
   letterButtons.innerHTML = '';
+  setActiveKeyCount(activeSpace, counts[' '] ?? 0);
   const uniqueLetters = shuffle(Array.from(new Set(letters)));
-  uniqueLetters.forEach((letter) => {
+  for (const letter of uniqueLetters) {
     const btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = 'letter-btn';
-    btn.textContent = letter === ' ' ? '␣' : letter;
-    btn.dataset.letter = letter;
-    btn.dataset.remaining = counts[letter] ? counts[letter] : 1;
-    btn.addEventListener('click', () => {
-      if (inputLocked || btn.classList.contains('used')) return;
-      const remaining = parseInt(btn.dataset.remaining, 10);
-      if (remaining <= 0) return;
-      userLetterInput += letter;
-      letterStack.push({ letter, btn });
-      assembledActive.textContent = userLetterInput;
-      btn.dataset.remaining = remaining - 1;
-      if (parseInt(btn.dataset.remaining, 10) <= 0) {
-        btn.classList.add('used');
-        btn.disabled = true;
-      }
-    });
+    btn.textContent = letter;
+    setActiveKeyCount(btn, counts[letter] ?? 1);
+    btn.addEventListener('click', () => addActiveLetter(btn, letter));
     letterButtons.appendChild(btn);
-  });
+  }
   updateDots(activeDots, activeWords.length, currentIndex, activeResults);
   updateProgress(activeProgress, activeStepLabel, activeCount, currentIndex, activeWords.length, 'Français → allemand');
   activeFeedback.className = 'feedback';
   activeFeedback.textContent = '';
 }
 
+function setActiveKeyCount(button, count) {
+  button.dataset.remaining = count;
+  button.disabled = count === 0;
+  button.classList.toggle('used', button.disabled);
+}
+
+function addActiveLetter(button, letter) {
+  if (inputLocked || button.disabled) return;
+  userLetterInput += letter;
+  letterStack.push({ button, letter });
+  assembledActive.textContent = userLetterInput;
+  setActiveKeyCount(button, Number(button.dataset.remaining) - 1);
+}
+
 function eraseLetter() {
-  if (inputLocked) return;
-  if (!userLetterInput.length) return;
-  const last = letterStack.pop();
-  userLetterInput = userLetterInput.slice(0, -1);
-  if (last && last.btn) {
-    let remaining = parseInt(last.btn.dataset.remaining, 10);
-    remaining = remaining + 1;
-    last.btn.dataset.remaining = remaining;
-    last.btn.disabled = false;
-    last.btn.classList.remove('used');
-  }
+  if (inputLocked || !letterStack.length) return;
+  const { button, letter } = letterStack.pop();
+  userLetterInput = userLetterInput.slice(0, -letter.length);
+  setActiveKeyCount(button, Number(button.dataset.remaining) + 1);
   assembledActive.textContent = userLetterInput || 'Assemble la traduction';
 }
 
@@ -556,6 +548,7 @@ function initEvents() {
   document.getElementById('back-to-list-passive').addEventListener('click', backToList);
 
   document.getElementById('erase-letter').addEventListener('click', eraseLetter);
+  activeSpace.addEventListener('click', () => addActiveLetter(activeSpace, ' '));
   document.getElementById('validate-active').addEventListener('click', validateActive);
   document.getElementById('back-to-list-active').addEventListener('click', backToList);
 

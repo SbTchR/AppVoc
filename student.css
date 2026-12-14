@@ -45,7 +45,6 @@
 .student-app .game-card, .student-app .final-screen { max-width: 690px; margin: 0 auto 14px; }
 .game-heading .study-kicker { color: var(--ink); }
 .game-heading h2 { margin-top: 3px; font-size: clamp(1.25rem, 4vw, 1.9rem); letter-spacing: -.03em; }
-.game-instruction { font-size: .88rem; color: var(--muted); margin-bottom: 9px; }
 .student-app .progress-fill { background: #6754ca; }
 .student-app .word-display { padding: 15px 12px; border-radius: 14px; color: var(--ink); background: var(--pale); overflow-wrap: anywhere; }
 .passive-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 9px; }
@@ -95,6 +94,7 @@
 .student-app .letter-btn { min-width: 44px; min-height: 44px; padding: 6px 4px; font-size: 1.1rem; background: #f8f7ff; }
 #letter-buttons { grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 8px; }
 #letter-buttons .letter-btn { min-height: 60px; font-size: 1.5rem; }
+#active-space { display: block; width: min(100%, 400px); min-height: 52px; margin: 0 auto 12px; background: var(--pale); }
 .student-app .assembled { overflow-wrap: anywhere; }
 .student-app .answer-box { min-width: 0; width: min(90vw, 460px); overflow-wrap: anywhere; }
 .student-app .final-screen p { margin-top: 9px; }
@@ -193,10 +193,10 @@
   #passive-keyboard .letter-btn:focus-visible { outline-offset: -2px; }
 }
 @media (max-width: 480px) {
-  #passive-screen .game-heading { margin-bottom: 6px; }
-  #passive-screen .progress-label { font-size: .85rem; }
-  #passive-dots { display: none; }
-  #german-word { font-size: clamp(1.25rem, 5.4vw, 1.55rem); margin: 8px 0; padding: 10px 12px; }
+  .game-card .game-heading { margin-bottom: 6px; }
+  .game-card .progress-label { font-size: .85rem; }
+  .game-card .step-dots { display: none; }
+  .student-app .game-card .word-display { font-size: clamp(1.25rem, 5.4vw, 1.55rem); margin: 8px 0; padding: 10px 12px; }
   .study-hero::after { width: 24%; bottom: -10%; right: -10%; }
   .resource-page table { font-size: .85rem; }
   .resource-page th, .resource-page td { padding: 7px 4px; overflow-wrap: anywhere; }
