@@ -1,4 +1,6 @@
-import { matchesFrenchAnswer, normalizeAnswer, searchKey } from './answers.js';
+import { matchesFrenchAnswer, normalizeAnswer, frenchPuzzle } from './answers.js';
+import { knownButton } from './known-words.js';
+import { celebrate } from './success.js';
 import { initSchoolReview } from './school-review.js';
 
 // Clés de stockage
@@ -158,8 +160,6 @@ const folderFilter = document.getElementById('folder-filter');
 const listSelector = document.getElementById('list-selector');
 const listMeta = document.getElementById('list-meta');
 const wordSelection = document.getElementById('word-selection');
-const wordSearch = document.getElementById('word-search');
-const searchStatus = document.getElementById('search-status');
 const addWordsButton = document.getElementById('add-words');
 const quickMode = document.getElementById('quick-mode');
 const QUICK_PICK_SIZE = 10;
@@ -203,7 +203,6 @@ let overlayTimeout = null;
 let overlayInterval = null;
 const ERROR_DELAY = 3500;
 let inputLocked = false;
-let advanceTimer = null;
 
 // Utilitaires
 function safeParse(key, fallback) {
@@ -393,7 +392,6 @@ function updateListMeta() {
 function renderWordSelection() {
   const list = lists.find((l) => l.id === currentListId);
   if (!list) return;
-  wordSearch.value = '';
   selectionState = new Map();
   wordSelection.innerHTML = '';
   list.words.forEach((word, index) => {
@@ -411,7 +409,6 @@ function renderWordSelection() {
     french.className = 'french';
     french.textContent = word.french;
     text.append(german, french);
-    card.dataset.search = searchKey(`${word.german} ${word.french}`);
 
     const chipGroup = document.createElement('div');
     chipGroup.className = 'chip-group';
@@ -436,6 +433,7 @@ function renderWordSelection() {
 
     card.appendChild(text);
     card.appendChild(chipGroup);
+    card.appendChild(knownButton(list.id + '/' + index, word.german));
     wordSelection.appendChild(card);
 
     card.addEventListener('click', () => {
@@ -450,7 +448,7 @@ function renderWordSelection() {
     applyNoteClasses(list.id, index, card);
     syncSelectionState(index, passiveChip, activeChip);
   });
-  filterWords();
+  updateStartButtonState();
 }
 
 // Sélection & marquage
@@ -477,19 +475,8 @@ function syncSelectionState(index, passiveChip, activeChip) {
 }
 
 function availableCards() {
-  return Array.from(wordSelection.querySelectorAll('.word-card:not([hidden])'))
+  return Array.from(wordSelection.querySelectorAll('.word-card'))
     .filter((card) => !selectionState.get(Number(card.dataset.index)).passive);
-}
-
-function filterWords() {
-  const query = searchKey(wordSearch.value.trim());
-  let count = 0;
-  wordSelection.querySelectorAll('.word-card').forEach((card) => {
-    card.hidden = !card.dataset.search.includes(query);
-    if (!card.hidden) count++;
-  });
-  searchStatus.textContent = !query ? '' : count ? `${count} résultat(s)` : 'Aucun mot trouvé dans cette liste.';
-  updateStartButtonState();
 }
 
 function addVisibleWords() {
@@ -651,8 +638,6 @@ function updateProgress(progressEl, labelEl, countEl, current, total, phaseLabel
 }
 
 function resetGameViews() {
-  clearTimeout(advanceTimer);
-  advanceTimer = null;
   passiveScreen.style.display = 'none';
   activeScreen.style.display = 'none';
   finalScreen.style.display = 'none';
@@ -680,7 +665,7 @@ function startReview(selection, originButton) {
   passiveWords = selection.passiveWords;
   activeWords = selection.activeWords;
   phase = 'passive';
-  passiveQueue = shuffle([...passiveWords]);
+  passiveQueue = passiveWords;
   passiveResults = new Array(passiveQueue.length).fill(null);
   passiveErrorThisRound = false;
   currentIndex = 0;
@@ -696,7 +681,7 @@ function startReview(selection, originButton) {
 function renderPassiveWord() {
   if (currentIndex >= passiveQueue.length) {
     if (passiveErrorThisRound) {
-      passiveQueue = shuffle([...passiveWords]);
+      passiveQueue = passiveWords;
       passiveResults = new Array(passiveQueue.length).fill(null);
       currentIndex = 0;
       passiveErrorThisRound = false;
@@ -711,6 +696,7 @@ function renderPassiveWord() {
     }
   }
   const word = passiveQueue[currentIndex];
+  clearPairs();
   germanWordEl.textContent = word.german;
   passiveAnswer.value = '';
   passiveSubmit.disabled = true;
@@ -720,26 +706,83 @@ function renderPassiveWord() {
   passiveFeedback.textContent = '';
 }
 
+const pairPanel = document.getElementById('pair-panel');
+const pairTiles = document.getElementById('pair-tiles');
+const pairAnswer = document.getElementById('pair-answer');
+const undoPair = document.getElementById('undo-pair');
+let pickedPairs = [];
+let puzzle = null;
+
+function clearPairs() {
+  puzzle = null;
+  pickedPairs = [];
+  pairPanel.hidden = true;
+  pairTiles.replaceChildren();
+}
+
+function showPairs() {
+  clearPairs();
+  if (phase !== 'passive' || inputLocked) return;
+  puzzle = frenchPuzzle(passiveAnswer.value, passiveQueue[currentIndex].french);
+  if (!puzzle?.pairs.length) return;
+  const distractors = shuffle(['gu', 'el', 'in', 'ou', 'an', 'et', 're', 'on', 've', 'ma', 'fi', 'so']
+    .filter(pair => !puzzle.pairs.includes(pair))).slice(0, 2);
+  for (const pair of shuffle([...puzzle.pairs, ...distractors])) {
+    const button = document.createElement('button');
+    button.className = 'letter-btn';
+    button.textContent = pair;
+    button.type = 'button';
+    button.onclick = () => {
+      if (inputLocked) return;
+      button.disabled = true;
+      pickedPairs.push(button);
+      updatePairAnswer();
+      if (pickedPairs.length === puzzle.pairs.length) validatePassive();
+    };
+    pairTiles.append(button);
+  }
+  updatePairAnswer();
+  pairPanel.hidden = false;
+  // Dégager les tuiles quand le clavier virtuel couvre le bas de la page.
+  if (window.visualViewport?.height < window.innerHeight * 0.8 && !matchesFrenchAnswer(passiveAnswer.value, passiveQueue[currentIndex].french)) {
+    passiveAnswer.blur();
+    pairPanel.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function updatePairAnswer() {
+  const letters = pickedPairs.map(button => button.textContent).join('');
+  const rest = Array.from(letters, (letter, i) => (puzzle.separators[i] || '') + letter).join('');
+  pairAnswer.textContent = passiveAnswer.value.trim() + rest;
+  undoPair.disabled = pickedPairs.length === 0;
+}
+
+undoPair.onclick = () => {
+  if (inputLocked || !pickedPairs.length) return;
+  pickedPairs.pop().disabled = false;
+  updatePairAnswer();
+};
+
 function validatePassive(event) {
-  event.preventDefault();
+  event?.preventDefault();
   if (phase !== 'passive' || inputLocked || !passiveAnswer.value.trim()) return;
   const word = passiveQueue[currentIndex];
-  const isCorrect = matchesFrenchAnswer(passiveAnswer.value, word.french);
+  if (pickedPairs.length && pickedPairs.length < puzzle.pairs.length) return;
+  if (!pickedPairs.length && puzzle?.pairs.length && !matchesFrenchAnswer(passiveAnswer.value, word.french)) return;
+  const isCorrect = pickedPairs.length
+    ? pickedPairs.map(button => button.textContent).join('') === puzzle.pairs.join('')
+    : matchesFrenchAnswer(passiveAnswer.value, word.french);
   passiveSubmit.disabled = true;
   passiveResults[currentIndex] = isCorrect;
   if (isCorrect) {
-    passiveFeedback.textContent = `${word.french}`;
-    passiveFeedback.className = 'feedback success';
     updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
-    currentIndex++;
     inputLocked = true;
-    passiveAnswer.focus({ preventScroll: true });
-    advanceTimer = setTimeout(() => {
-      advanceTimer = null;
-      passiveFeedback.textContent = '';
+    celebrate(word.french, () => {
+      currentIndex++;
       inputLocked = false;
       renderPassiveWord();
-    }, 1000);
+      if (phase === 'passive') passiveAnswer.focus();
+    });
     return;
   } else {
     passiveFeedback.textContent = ``;
@@ -758,7 +801,7 @@ function validatePassive(event) {
 
 function startActivePhase() {
   phase = 'active';
-  activeQueue = shuffle([...activeWords]);
+  activeQueue = activeWords;
   activeResults = new Array(activeQueue.length).fill(null);
   activeErrorThisRound = false;
   currentIndex = 0;
@@ -772,7 +815,7 @@ function startActivePhase() {
 function renderActiveWord() {
   if (currentIndex >= activeQueue.length) {
     if (activeErrorThisRound) {
-      activeQueue = shuffle([...activeWords]);
+      activeQueue = activeWords;
       activeResults = new Array(activeQueue.length).fill(null);
       currentIndex = 0;
       activeErrorThisRound = false;
@@ -843,17 +886,13 @@ function validateActive() {
   const isCorrect = normalizeAnswer(userLetterInput) === targetSanitized;
   activeResults[currentIndex] = isCorrect;
   if (isCorrect) {
-    activeFeedback.textContent = `${word.german}`;
-    activeFeedback.className = 'feedback success';
     updateDots(activeDots, activeWords.length, currentIndex, activeResults);
-    currentIndex++;
     inputLocked = true;
-    advanceTimer = setTimeout(() => {
-      advanceTimer = null;
-      activeFeedback.textContent = '';
+    celebrate(word.german, () => {
+      currentIndex++;
       inputLocked = false;
       renderActiveWord();
-    }, 1000);
+    });
     return;
   } else {
     activeFeedback.textContent = ``;
@@ -929,7 +968,6 @@ function initEvents() {
     if (selection.passiveCount >= 4) startReview(selection, startButton);
   });
 
-  wordSearch.addEventListener('input', filterWords);
   addWordsButton.addEventListener('click', addVisibleWords);
   clearSelectionButton.addEventListener('click', clearSelection);
   if (globalTags) {
@@ -959,7 +997,8 @@ function initEvents() {
     if (inputLocked) event.preventDefault();
   });
   passiveAnswer.addEventListener('input', () => {
-    passiveSubmit.disabled = inputLocked || !passiveAnswer.value.trim();
+    showPairs();
+    passiveSubmit.disabled = inputLocked || !passiveAnswer.value.trim() || (puzzle?.pairs.length > 0 && !matchesFrenchAnswer(passiveAnswer.value, passiveQueue[currentIndex].french));
   });
   passiveForm.addEventListener('submit', validatePassive);
   document.getElementById('back-to-list-passive').addEventListener('click', backToList);

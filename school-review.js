@@ -1,4 +1,4 @@
-import { searchKey } from './answers.js';
+import { knownButton } from './known-words.js';
 
 const PREFERENCES_KEY = 'voc-app-school-preferences-v1';
 const REVISION_MODES = {
@@ -15,7 +15,7 @@ function readPreferences() {
   }
 }
 
-function wordChoice(word, mode) {
+function wordChoice(word, mode, year) {
   const label = document.createElement('label');
   label.className = `school-word school-word--${mode}`;
 
@@ -37,7 +37,10 @@ function wordChoice(word, mode) {
   badge.textContent = mode === 'active' ? 'Actif' : 'Passif';
   label.append(checkbox, pair, badge);
 
-  return { word, mode, label, checkbox, searchText: searchKey(`${word.german} ${word.french}`) };
+  const item = document.createElement('div');
+  item.className = 'book-row';
+  item.append(label, knownButton(year + '/' + word.row, word.german));
+  return { word, mode, label, checkbox, item };
 }
 
 export async function initSchoolReview(startReview) {
@@ -53,8 +56,6 @@ export async function initSchoolReview(startReview) {
   const partField = document.getElementById('school-part-field');
   const partNote = document.getElementById('school-part-note');
   const picker = document.getElementById('school-picker');
-  const search = document.getElementById('school-search');
-  const searchStatus = document.getElementById('school-search-status');
   const words = document.getElementById('school-words');
   const pending = document.getElementById('school-pending');
   const count = document.getElementById('school-count');
@@ -105,22 +106,10 @@ export async function initSchoolReview(startReview) {
     clear.disabled = selectedCount === 0;
   }
 
-  function filterWords() {
-    const query = searchKey(search.value.trim());
-    let visible = 0;
-    for (const choice of choices) {
-      choice.label.hidden = !choice.searchText.includes(query);
-      if (!choice.label.hidden) visible++;
-    }
-    searchStatus.textContent = query && !visible ? 'Aucun mot trouvé.' : '';
-  }
-
   function renderWords() {
     const showPicker = Boolean(chapterRows && part.value);
     picker.hidden = !showPicker;
     words.replaceChildren();
-    search.value = '';
-    searchStatus.textContent = '';
     pending.textContent = '';
     choices = [];
     if (showPicker) {
@@ -133,9 +122,9 @@ export async function initSchoolReview(startReview) {
       for (const word of rows) {
         const mode = modes[word.category];
         if (mode) {
-          const choice = wordChoice(word, mode);
+          const choice = wordChoice(word, mode, year.value);
           choices.push(choice);
-          fragment.append(choice.label);
+          fragment.append(choice.item);
         }
       }
       if (!choices.length) fragment.append('Aucun mot confirmé pour cette partie.');
@@ -191,7 +180,6 @@ export async function initSchoolReview(startReview) {
   profile.addEventListener('change', () => renderChapters(chapter.value));
   chapter.addEventListener('change', () => renderParts());
   part.addEventListener('change', renderWords);
-  search.addEventListener('input', filterWords);
   words.addEventListener('change', updateSelection);
   clear.addEventListener('click', () => {
     for (const { checkbox } of choices) checkbox.checked = false;

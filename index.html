@@ -13,8 +13,8 @@
       <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">Aa</span> Voc Bercher</a>
       <nav class="top-actions" aria-label="Ressources">
         <a class="pill-link" href="help.html">Aide</a>
-        <a class="pill-link" href="sos.html" target="_blank" rel="noopener">SOS</a>
-        <a class="pill-link" href="phonetique.pdf" target="_blank" rel="noopener">Phonétique</a>
+        <a class="pill-link" href="sos.html">SOS</a>
+        <a class="pill-link" href="phonetique.html">Phonétique</a>
       </nav>
     </header>
 
@@ -78,11 +78,6 @@
                   <span>Allemand → français</span>
                 </div>
               </div>
-              <div class="field word-search">
-                <label for="school-search">Rechercher un mot</label>
-                <input id="school-search" type="search" placeholder="En allemand ou en français" autocomplete="off" />
-                <p class="inline-help" id="school-search-status" role="status"></p>
-              </div>
               <div class="study-launch school-selection-bar">
                 <p id="school-count" role="status"></p>
                 <div class="button-row">
@@ -114,11 +109,6 @@
             <div class="card study-panel">
               <h2 class="study-step">Sélectionne tes mots</h2>
               <div class="study-tools">
-                <div class="field word-search">
-                  <label for="word-search">Rechercher un mot</label>
-                  <input type="search" id="word-search" placeholder="En allemand ou en français" autocomplete="off" />
-                  <div id="search-status" class="inline-help" role="status"></div>
-                </div>
                 <div class="field quick-pick">
                   <label for="quick-mode">Sélection rapide</label>
                   <div class="quick-actions">
@@ -130,7 +120,7 @@
                   </div>
                 </div>
               </div>
-              <p class="study-hint"><b>FR</b> = traduire en français · <b>↔</b> = réviser dans les deux sens. L’ajout rapide suit l’ordre des mots visibles.</p>
+              <p class="study-hint"><b>FR</b> = traduire en français · <b>↔</b> = réviser dans les deux sens. L’ajout rapide suit l’ordre de la liste.</p>
 
               <div class="study-launch">
                 <p id="selection-counter" role="status"></p>
@@ -167,11 +157,17 @@
           <div class="word-display" id="german-word" lang="de"></div>
           <form class="passive-form" id="passive-form" autocomplete="off">
             <div class="field">
-              <label for="passive-answer">Ta réponse en français</label>
+              <label for="passive-answer">Tape les deux premières lettres du mot français</label>
               <input id="passive-answer" type="text" autocapitalize="none" spellcheck="false" autocorrect="off" enterkeyhint="done" />
             </div>
             <button class="btn" id="validate-passive" type="submit" disabled>Valider</button>
           </form>
+          <section id="pair-panel" hidden aria-label="Compléter la traduction">
+            <p class="study-hint">Complète le mot en évitant les deux intrus.</p>
+            <output id="pair-answer" aria-live="polite"></output>
+            <div class="letter-buttons" id="pair-tiles"></div>
+            <button class="btn secondary" id="undo-pair" type="button">Retirer le dernier groupe</button>
+          </section>
           <div class="feedback" id="passive-feedback" role="status"></div>
           
         </div>
@@ -214,6 +210,9 @@
     </main>
   </div>
 
+  <dialog id="success-dialog">
+    <button id="next-word" type="button"><span>✓ Bonne réponse</span><strong></strong><small>Continuer →</small></button>
+  </dialog>
   <div id="answer-overlay" class="answer-overlay hidden">
     <div class="answer-box" role="alert">
       <div class="answer-src" id="overlay-src"></div>

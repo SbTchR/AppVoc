@@ -1,12 +1,3 @@
-export function searchKey(value) {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/ß/g, 'ss')
-    .replace(/’/g, "'");
-}
-
 export function normalizeAnswer(value) {
   return value
     .normalize('NFD')
@@ -29,13 +20,10 @@ const genderEndings = {
 };
 const genderNotation = /(\p{L}+?)(eau-elle|eux-euse|-e)(?!\p{L})/gu;
 
-export function matchesFrenchAnswer(value, translation) {
-  const answer = normalizeFrenchAnswer(value);
-  if (!answer) return false;
-
+function frenchForms(translation) {
   const withNotes = translation.trim();
   const withoutNotes = withNotes.replace(/\s*\([^()]*\)/g, '').trim();
-  const candidates = [withNotes, withoutNotes];
+  const candidates = [];
   const isPhrase = /[.!?…]/.test(withoutNotes) || /^(?:oui|non|si)\s*,/i.test(withoutNotes);
   if (!isPhrase) {
     const alternatives = withoutNotes.split(/,\s+|;\s*/);
@@ -43,15 +31,45 @@ export function matchesFrenchAnswer(value, translation) {
       const words = alternative.trim();
       const forms = /^[\p{L}'’-]+(?:\s*\/\s*[\p{L}'’-]+)+$/u.test(words) ? words.split('/') : [words];
       for (const form of forms) {
-        candidates.push(form, form.trim().replace(/^(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/i, ''));
+        candidates.push(form.trim(), form.trim().replace(articlePattern, ''));
       }
     }
   }
-  return candidates.some((candidate) => {
-    if (normalizeFrenchAnswer(candidate) === answer) return true;
-    return ['masculine', 'feminine'].some((gender) => {
-      const expanded = candidate.replace(genderNotation, (_, stem, suffix) => stem + genderEndings[suffix][gender]);
-      return normalizeFrenchAnswer(expanded) === answer;
-    });
-  });
+  candidates.push(withoutNotes, withNotes);
+  const forms = new Set();
+  for (const candidate of candidates) {
+    for (const gender of ['masculine', 'feminine']) {
+      forms.add(candidate.replace(genderNotation, (_, stem, suffix) => stem + genderEndings[suffix][gender]));
+    }
+    forms.add(candidate);
+  }
+  return [...forms].filter(Boolean);
+}
+
+export function matchesFrenchAnswer(value, translation) {
+  const answer = normalizeFrenchAnswer(value);
+  return Boolean(answer) && frenchForms(translation).some(form => normalizeFrenchAnswer(form) === answer);
+}
+
+const articlePattern = /^(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/i;
+
+export function frenchPuzzle(value, translation) {
+  const typed = normalizeFrenchAnswer(value);
+  if (!typed) return null;
+  for (const form of frenchForms(translation)) {
+    const article = form.match(articlePattern)?.[0] || '';
+    const word = form.slice(article.length).toLowerCase().normalize('NFC');
+    const letters = [...word.matchAll(/[\p{L}\p{N}]/gu)];
+    const prefix = letters.slice(0, 2).map(match => match[0]).join('');
+    if (typed === normalizeFrenchAnswer(prefix) || typed === normalizeFrenchAnswer(article + prefix)) {
+      const rest = letters.slice(2);
+      const pairs = rest.map(match => match[0]).join('').match(/.{1,2}/gu) || [];
+      const separators = rest.map((match, i) => {
+        const previous = letters[i + 1];
+        return word.slice(previous.index + previous[0].length, match.index);
+      });
+      return { pairs, separators };
+    }
+  }
+  return null;
 }

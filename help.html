@@ -1,58 +1,40 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aide · Voc Bercher</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comment réviser ? · Voc Bercher</title>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./student.css">
 </head>
-<body>
+<body class="student-app resource-page">
   <div class="app-shell">
     <header class="topbar">
-      <div class="logo">Voc 🇩🇪 Bercher</div>
-      <a class="pill-link" href="index.html">Retour</a>
+      <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">Aa</span> Voc Bercher</a>
+      <nav class="top-actions" aria-label="Ressources">
+        <a class="pill-link" aria-current="page" href="help.html">Aide</a>
+        <a class="pill-link" href="sos.html">SOS</a>
+        <a class="pill-link" href="phonetique.html">Phonétique</a>
+      </nav>
     </header>
     <main>
-      <div class="card">
-        <div class="card-title">
-          <h2>Aide / mode d'emploi</h2>
-        </div>
-        <h3 class="muted">1) Choisis ton chapitre</h3>
-             <br>
-        <p class="muted">Choisis ton année, ton profil et ton chapitre. Si des parties sont proposées, tu peux en choisir une ou ouvrir le chapitre entier.</p>
-        <br>
-             <br>
-        <h3 class="muted">2) Coche les mots à réviser</h3>
-        <br>
-        <p class="muted"><b>Actif : savoir dire et écrire.</b> Tu traduis dans les deux sens.<br><b>Passif : savoir comprendre.</b> Tu traduis de l’allemand vers le français.</p>
-             <br>
-             <br>
-        <h3 class="muted">3) Utilise les autres listes</h3>
-        <br>
-        <p class="muted">Utilise la recherche pour trouver un mot en français ou en allemand. Le bouton « Ajouter 10 mots » sélectionne les prochains mots visibles qui ne sont pas encore sélectionnés. Tu peux choisir un sens ou les deux avant d’ajouter. Les mots déjà choisis restent sélectionnés quand tu modifies la recherche.</p>
-        <p class="muted">Dans « Autres listes », choisis au moins quatre mots. Le bouton <b>FR</b> sélectionne la traduction vers le français et <b>↔</b> sélectionne les deux sens. Avec 🎨, tu peux colorer les noms selon leur genre ou marquer les verbes en rouge.</p>
-             <br>
-             <br>
-        <h3 class="muted">4) Entraîne-toi</h3>
-             <br>
-             <p class="muted"><b>Allemand → français</b><br>Écris la traduction au clavier et valide. Les accents sont facultatifs. Pour « l’école », tu peux par exemple écrire « école ».</p>
-             <br>
-             <p class="muted">Tu dois faire tous les mots justes à la suite avant de pouvoir passer à la phase suivante. Cela te permet de te concentrer sur une difficulté après l'autre et évite de surcharger ton cerveau. </p>
-             <br>
-             <p class="muted"> Si c'est trop difficile à ce stade, sélectionne moins de mots à la fois !</p>
-             <br>
-             <p class="muted"><b>Français → allemand</b><br>Assemble la traduction allemande avec les lettres proposées.</p>
-             <br>
-             <p class="muted">Ici, seuls les mots que tu dois apprendre en actifs sont interrogés. Tu dois aussi les faire tous justes à la suite pour terminer le jeu.</p>
-             <br>
-             <br>
-        <h3 class="muted">🟢🔴⚪ Codes couleurs</h3>
-             <br>
-        <p class="muted">Clique sur un mot pour mettre la case... <br>- en  <font color="#00D907">Vert</font> s'il est <font color="#00D907">facile</font> ou que tu le sais bien <br>- en <font color="#E60C00">Rouge</font> s'il est particulièrement <font color="#E60C00">difficile</font> <br>- en Gris s'il n'est pas dans les mots que tu dois apprendre.</p>
-        <br>
-        <p class="muted"> ⚠️ Si l'outil 🎨 est activé (voir point 2 "Marquer les mots"↑), ça ne fonctionne pas. Il faut alors re-cliquer sur la palette 🎨. </p>
-      </div>
+      <header class="study-hero"><div><h1>Comment réviser ?</h1><p>Du choix du chapitre au dernier mot.</p></div></header>
+
+      <section class="card study-panel"><h2>Prépare ta sélection</h2>
+        <p>Choisis ton année, ton profil et ton chapitre. En VG niveau 1, la liste s’ouvre directement. En VG niveau 2 et en VP, choisis une partie ou le chapitre entier pour préparer un TA.</p>
+        <p>Coche les mots à travailler. L’étoile « Je connais » te sert de repère pour la prochaine fois sur ce navigateur. Touche-la à nouveau pour retirer la marque.</p></section>
+      <section class="card study-panel"><h2>Retrouve le sens en français</h2>
+        <p>Lis le mot allemand et rappelle-toi sa traduction. Tape les deux premières lettres du mot français. Tu peux aussi écrire son article.</p>
+        <div class="sample"><strong lang="de">die Schokolade</strong><p>Tape <b>ch</b> ou <b>le ch</b>, puis touche <b>oc</b>, <b>ol</b> et <b>at</b> dans cet ordre. D’autres groupes servent d’intrus.</p></div>
+        <p>Le dernier groupe valide ta réponse. Pour une réponse de deux lettres ou moins, touche « Valider ». Tu peux également saisir la traduction complète et la valider.</p></section>
+      <section class="card study-panel"><h2>Écris les mots actifs en allemand</h2>
+        <p>Assemble les lettres proposées, puis valide. À chaque réussite, touche la réponse affichée en grand pour continuer. Après une erreur, lis la correction. Tu reprends la série à la fin du tour jusqu’à la réussir en entier.</p>
+        <p>En fin de séance, tu peux rejouer les mêmes mots ou modifier ta sélection.</p></section>
+      <section class="card study-panel"><h2>Autres listes</h2>
+        <p>Choisis au moins quatre mots avec « FR » pour traduire en français ou « ↔ » pour travailler dans les deux sens. L’ajout rapide sélectionne les prochains mots dans l’ordre. La palette permet de marquer le genre des noms et les verbes.</p></section>
+      <a class="back-link" href="index.html">← Revenir à la révision</a>
     </main>
+    <footer class="study-footer">Voc Bercher · © S. Bovat</footer>
   </div>
 </body>
 </html>
