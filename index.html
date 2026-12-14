@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Voc Bercher · Élève</title>
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./student.css" />
+  <link rel="stylesheet" href="./student.css?v=clavier" />
 </head>
 <body class="student-app">
   <div class="app-shell">
@@ -156,17 +156,22 @@
           <div class="progress-shell"><div class="progress-fill" id="passive-progress"></div></div>
           <div class="step-dots" id="passive-dots" aria-hidden="true"></div>
           <div class="word-display" id="german-word" lang="de"></div>
-          <form class="passive-form" id="passive-form" autocomplete="off">
+          <div class="passive-entry">
             <div class="field">
-              <label for="passive-answer">Tape les deux premières lettres du mot français</label>
-              <input id="passive-answer" type="text" autocapitalize="none" spellcheck="false" autocorrect="off" enterkeyhint="go" />
+              <span id="passive-prompt">Deux premières lettres</span>
+              <output id="passive-answer" aria-labelledby="passive-prompt" tabindex="0"></output>
             </div>
-            <button class="btn" id="validate-passive" type="submit" disabled>Valider</button>
-          </form>
+            <button class="btn" id="validate-passive" type="button" disabled>Valider</button>
+          </div>
+          <div id="passive-keyboard" role="group" aria-label="Clavier AZERTY">
+            <button class="letter-btn keyboard-action" type="button" data-key="’" aria-label="Apostrophe">’</button>
+            <button class="letter-btn keyboard-action keyboard-space" type="button" data-key=" ">Espace</button>
+            <button class="letter-btn keyboard-action" type="button" data-key="Backspace" aria-label="Effacer">⌫</button>
+          </div>
           <section id="group-panel" hidden aria-label="Compléter la traduction">
-            <p class="study-hint">Continue au clavier ou touche les groupes. Attention aux deux intrus !</p>
+            <p class="study-hint">Choisis les groupes dans l’ordre. Attention aux deux intrus !</p>
             <div class="letter-buttons" id="group-tiles"></div>
-            <button class="btn secondary" id="undo-group" type="button">Retirer le dernier groupe</button>
+            <button class="btn secondary" id="undo-group" type="button">Corriger le début</button>
           </section>
           <div id="passive-success" hidden>
             <button id="passive-next" class="success-next" type="button"><strong></strong><span>Suivant →</span></button>
@@ -226,6 +231,6 @@
     </div>
   </div>
 
-  <script src="./app.js" type="module"></script>
+  <script src="./app.js?v=clavier" type="module"></script>
 </body>
 </html>

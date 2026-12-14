@@ -174,8 +174,9 @@ const passiveScreen = document.getElementById('passive-screen');
 const activeScreen = document.getElementById('active-screen');
 const finalScreen = document.getElementById('final-screen');
 const germanWordEl = document.getElementById('german-word');
-const passiveForm = document.getElementById('passive-form');
 const passiveAnswer = document.getElementById('passive-answer');
+const passivePrompt = document.getElementById('passive-prompt');
+const passiveKeyboard = document.getElementById('passive-keyboard');
 const passiveSubmit = document.getElementById('validate-passive');
 const passiveFeedback = document.getElementById('passive-feedback');
 const passiveSuccess = document.getElementById('passive-success');
@@ -681,8 +682,7 @@ function startReview(selection, originButton) {
   finalScreen.style.display = 'none';
   startTime = Date.now();
   renderPassiveWord();
-  passiveScreen.scrollIntoView({ block: 'start' });
-  passiveAnswer.focus();
+  focusPassiveAnswer();
 }
 
 function renderPassiveWord() {
@@ -706,6 +706,8 @@ function renderPassiveWord() {
   clearGroups();
   germanWordEl.textContent = word.german;
   passiveAnswer.value = '';
+  passivePrompt.textContent = 'Deux premières lettres';
+  passiveKeyboard.hidden = false;
   passiveSubmit.disabled = true;
   updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
   updateProgress(passiveProgress, passiveStepLabel, passiveCount, currentIndex, passiveWords.length, 'Allemand → français');
@@ -727,15 +729,29 @@ function clearGroups() {
   groupTiles.replaceChildren();
 }
 
+function editPassiveAnswer(key) {
+  if (inputLocked) return;
+  const current = passiveAnswer.value;
+  passiveAnswer.value = key === 'Backspace' ? Array.from(current).slice(0, -1).join('') : current + key;
+  showGroups();
+}
+
 function showGroups() {
+  const focused = document.activeElement;
+  const hadGroupFocus = groupPanel.contains(focused);
   clearGroups();
-  if (phase !== 'passive' || inputLocked) return;
   typedPrefix = passiveAnswer.value;
   const translation = passiveQueue[currentIndex].french;
   puzzle = frenchPuzzle(typedPrefix, translation);
   passiveSubmit.disabled = !typedPrefix.trim() ||
     (puzzle?.validPrefix && puzzle.groups.length > 0 && !matchesFrenchAnswer(typedPrefix, translation));
-  if (!puzzle?.groups.length) return;
+  const showTiles = Boolean(puzzle?.groups.length);
+  passiveKeyboard.hidden = showTiles;
+  passivePrompt.textContent = showTiles ? 'Complète la traduction' : 'Deux premières lettres';
+  if (!showTiles) {
+    if (hadGroupFocus) passiveAnswer.focus({ preventScroll: true });
+    return;
+  }
   const distractors = shuffle(['gue', 'ire', 'ain', 'our', 'ant', 'ète', 'rès', 'ion', 'ver', 'mar', 'fil', 'son']
     .filter(group => !puzzle.groups.includes(group))).slice(0, 2);
   for (const group of shuffle([...puzzle.groups, ...distractors])) {
@@ -752,29 +768,21 @@ function showGroups() {
     };
     groupTiles.append(button);
   }
-  undoGroup.disabled = true;
+  undoGroup.textContent = 'Corriger le début';
   groupPanel.hidden = false;
-  fitPassiveControls(groupPanel);
-}
-
-function fitPassiveControls(panel) {
-  const viewport = window.visualViewport;
-  if (!viewport || viewport.height >= window.innerHeight * 0.8) return;
-  const inputTop = passiveForm.getBoundingClientRect().top;
-  if (panel.getBoundingClientRect().bottom > viewport.offsetTop + viewport.height || inputTop < viewport.offsetTop) {
-    passiveForm.scrollIntoView({ block: 'start' });
-  }
+  if (hadGroupFocus || passiveKeyboard.contains(focused)) groupTiles.firstElementChild.focus({ preventScroll: true });
 }
 
 function nextPassiveWord() {
   currentIndex++;
   inputLocked = false;
   renderPassiveWord();
-  if (phase === 'passive') {
-    // Garder le même champ actif pour éviter de fermer le clavier virtuel.
-    passiveAnswer.focus({ preventScroll: true });
-    germanWordEl.scrollIntoView({ block: 'nearest' });
-  }
+  if (phase === 'passive') focusPassiveAnswer();
+}
+
+function focusPassiveAnswer() {
+  passiveAnswer.focus({ preventScroll: true });
+  passiveScreen.scrollIntoView({ block: 'start' });
 }
 
 function updateGroupAnswer() {
@@ -782,18 +790,21 @@ function updateGroupAnswer() {
   const rest = Array.from(letters, (letter, i) => (puzzle.separators[i] || '') + letter).join('');
   const assembled = pickedGroups.length ? typedPrefix.trim() + rest : typedPrefix;
   passiveAnswer.value = assembled;
-  passiveAnswer.scrollLeft = passiveAnswer.scrollWidth;
-  undoGroup.disabled = pickedGroups.length === 0;
+  undoGroup.textContent = pickedGroups.length ? 'Retirer le dernier groupe' : 'Corriger le début';
 }
 
 undoGroup.onclick = () => {
-  if (inputLocked || !pickedGroups.length) return;
+  if (inputLocked) return;
+  if (!pickedGroups.length) {
+    passiveAnswer.value = '';
+    showGroups();
+    return;
+  }
   pickedGroups.pop().disabled = false;
   updateGroupAnswer();
 };
 
-function validatePassive(event) {
-  event?.preventDefault();
+function validatePassive() {
   if (phase !== 'passive' || inputLocked || !passiveAnswer.value.trim()) return;
   const word = passiveQueue[currentIndex];
   if (pickedGroups.length && pickedGroups.length < puzzle.groups.length) return;
@@ -805,19 +816,19 @@ function validatePassive(event) {
   passiveResults[currentIndex] = isCorrect;
   inputLocked = true;
   clearGroups();
+  passiveKeyboard.hidden = true;
   updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
   if (isCorrect) {
     passiveNext.querySelector('strong').textContent = '✓ ' + word.french;
     bindReviewMark(word, passiveKnown);
     passiveSuccess.hidden = false;
-    fitPassiveControls(passiveSuccess);
+    passiveNext.focus();
     signalSuccess();
     return;
   }
 
   passiveErrorThisRound = true;
   passiveFeedback.textContent = 'Correction · ' + word.french;
-  fitPassiveControls(passiveFeedback);
   passiveCorrectionTimer = setTimeout(nextPassiveWord, ERROR_DELAY);
 }
 
@@ -1015,27 +1026,34 @@ function initEvents() {
     globalTags.classList.add('hidden');
   }
 
-  passiveAnswer.addEventListener('beforeinput', (event) => {
-    if (inputLocked) event.preventDefault();
+  const letterKeys = document.createDocumentFragment();
+  for (const letter of 'azertyuiopqsdfghjklmwxcvbn') {
+    const key = document.createElement('button');
+    key.type = 'button';
+    key.className = 'letter-btn';
+    key.dataset.key = letter;
+    key.textContent = letter;
+    letterKeys.append(key);
+  }
+  passiveKeyboard.prepend(letterKeys);
+  passiveKeyboard.addEventListener('click', event => {
+    const key = event.target.closest('button[data-key]');
+    if (key) editPassiveAnswer(key.dataset.key);
   });
-  passiveScreen.addEventListener('pointerdown', event => {
-    if (document.activeElement === passiveAnswer &&
-        event.button === 0 &&
-        event.target.closest('#passive-form button, #group-panel button, #passive-success button')) {
-      // Un appui sur un bouton ne doit pas déplacer le focus du champ.
+  passiveScreen.addEventListener('keydown', event => {
+    if (event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
+    const { key } = event;
+    if (key === 'Enter' && event.target === passiveAnswer) {
       event.preventDefault();
+      if (!event.repeat) validatePassive();
+    } else if (key === 'Backspace' || /^[\p{L}\p{N}'’ -]$/u.test(key)) {
+      if (key === ' ' && event.target.closest('button')) return;
+      event.preventDefault();
+      editPassiveAnswer(key);
     }
   });
-  passiveAnswer.addEventListener('input', showGroups);
-  passiveAnswer.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' || event.isComposing) return;
-    event.preventDefault();
-    if (event.repeat) return;
-    if (!passiveSuccess.hidden) nextPassiveWord();
-    else validatePassive();
-  });
   passiveNext.addEventListener('click', nextPassiveWord);
-  passiveForm.addEventListener('submit', validatePassive);
+  passiveSubmit.addEventListener('click', validatePassive);
   document.getElementById('back-to-list-passive').addEventListener('click', backToList);
 
   document.getElementById('erase-letter').addEventListener('click', eraseLetter);
