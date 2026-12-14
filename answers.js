@@ -52,19 +52,38 @@ export function matchesFrenchAnswer(value, translation) {
 }
 
 const articlePattern = /^(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/i;
+const phrasePrefixLength = 3;
+const phraseGroupCount = 3;
+const groupSize = 3;
+const phraseLetterCutoff = phrasePrefixLength + phraseGroupCount * groupSize;
 
-function remainingGroups(letters, count, word, article) {
-  let wholeWords = [];
-  if ((article + word).match(/\p{L}/gu)?.length > 30) {
-    const firstWholeWord = /^\p{L}{2,}\s/u.test(article) ? 2 : 3;
-    const tokens = [...word.matchAll(/[\p{L}\p{N}](?:\S*[\p{L}\p{N}])?/gu)];
-    const remainingIndex = letters[count]?.index ?? word.length;
-    wholeWords = tokens.slice(firstWholeWord).filter(token => token.index >= remainingIndex);
-  }
+function wordTokens(value) {
+  return [...value.matchAll(/[\p{L}\p{N}](?:\S*[\p{L}\p{N}])?/gu)];
+}
 
+function startsWithThree(form) {
+  return form.match(/\p{L}/gu)?.length > phraseLetterCutoff &&
+    wordTokens(form.replace(articlePattern, '')).length > 1;
+}
+
+export function frenchStartLength(translation) {
+  return startsWithThree(frenchForms(translation)[0] ?? '') ? phrasePrefixLength : 2;
+}
+
+function remainingGroups(letters, count, word, hasWordStage) {
+  const wordStageStart = hasWordStage ? Math.max(phraseLetterCutoff, count) : letters.length;
+  const boundary = letters[wordStageStart]?.index ?? word.length;
+  const wholeWords = hasWordStage
+    ? wordTokens(word).filter(token => token.index + token[0].length > boundary)
+    : [];
+  const firstWord = wholeWords[0];
+  // La douzième lettre peut couper un mot. Afficher le mot entier et
+  // ajouter seulement ses lettres manquantes quand il est sélectionné.
+  const wordOverlap = firstWord
+    ? letters.slice(0, wordStageStart).filter(letter => letter.index >= firstWord.index).length
+    : 0;
   const groups = [];
   const separators = [];
-  const wholeWordIndex = wholeWords[0]?.index ?? word.length;
   let group = '';
   let size = 0;
   for (let i = count; i < letters.length; i++) {
@@ -72,8 +91,8 @@ function remainingGroups(letters, count, word, article) {
     const letter = letters[i];
     const separator = word.slice(previous.index + previous[0].length, letter.index);
     separators.push(separator);
-    if (letter.index >= wholeWordIndex) continue;
-    if (size === 3 || (size > 0 && /\s/.test(separator))) {
+    if (i >= wordStageStart) continue;
+    if (size === groupSize || (!hasWordStage && size > 0 && /\s/.test(separator))) {
       groups.push(group);
       group = '';
       size = 0;
@@ -82,18 +101,26 @@ function remainingGroups(letters, count, word, article) {
     size++;
   }
   if (group) groups.push(group);
-  return { groups: [...groups, ...wholeWords.map(token => token[0])], separators, wordGroupIndex: groups.length };
+  return {
+    groups: [...groups, ...wholeWords.map(token => token[0])],
+    separators,
+    wordGroupIndex: groups.length,
+    wordOverlap,
+  };
 }
 
 export function frenchPuzzle(value, translation) {
   const typed = normalizeFrenchAnswer(value);
   if (!typed) return null;
   let fallback = null;
-  for (const form of frenchForms(translation)) {
-    const article = form.match(articlePattern)?.[0] || '';
+  const forms = frenchForms(translation);
+  const minimum = startsWithThree(forms[0] ?? '') ? phrasePrefixLength : 2;
+  for (const form of forms) {
+    const hasWordStage = minimum === phrasePrefixLength && startsWithThree(form);
+    const article = minimum === 2 ? form.match(articlePattern)?.[0] || '' : '';
     const word = form.slice(article.length).toLowerCase().normalize('NFC');
     const letters = [...word.matchAll(/[\p{L}\p{N}]/gu)];
-    const start = normalizeFrenchAnswer(letters.slice(0, 2).map(match => match[0]).join(''));
+    const start = normalizeFrenchAnswer(letters.slice(0, minimum).map(match => match[0]).join(''));
     if (!start) continue;
     const withArticle = normalizeFrenchAnswer(article);
     const prefix = typed.startsWith(withArticle + start) ? typed.slice(withArticle.length) : typed;
@@ -107,12 +134,12 @@ export function frenchPuzzle(value, translation) {
       consumed++;
     }
     if (expected === prefix) {
-      return { ...remainingGroups(letters, consumed, word, article), validPrefix: true };
+      return { ...remainingGroups(letters, consumed, word, hasWordStage), validPrefix: true };
     }
-    // Une faute après les deux premières lettres ne doit ni masquer les
+    // Une faute après les premières lettres ne doit ni masquer les
     // propositions ni permettre de valider une traduction incorrecte.
     if (!fallback && consumed < letters.length) {
-      fallback = { ...remainingGroups(letters, consumed, word, article), validPrefix: false };
+      fallback = { ...remainingGroups(letters, consumed, word, hasWordStage), validPrefix: false };
     }
   }
   return fallback;

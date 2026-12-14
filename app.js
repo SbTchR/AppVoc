@@ -1,4 +1,4 @@
-import { matchesFrenchAnswer, normalizeAnswer, frenchPuzzle } from './answers.js?v=phrases';
+import { matchesFrenchAnswer, normalizeAnswer, frenchPuzzle, frenchStartLength } from './answers.js?v=phrase-12';
 import { bindReviewMark } from './known-words.js';
 import { celebrate, signalSuccess } from './success.js';
 import { initSchoolReview } from './school-review.js?v=par-chapitre';
@@ -214,7 +214,7 @@ function renderPassiveWord() {
   clearGroups();
   germanWordEl.textContent = word.german;
   passiveAnswer.value = '';
-  passivePrompt.textContent = 'Deux premières lettres';
+  passivePrompt.textContent = initialPassivePrompt(word.french);
   passiveKeyboard.hidden = false;
   passiveSubmit.disabled = true;
   updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
@@ -247,6 +247,10 @@ function editPassiveAnswer(key) {
   showGroups();
 }
 
+function initialPassivePrompt(translation) {
+  return frenchStartLength(translation) === 3 ? 'Trois premières lettres' : 'Deux premières lettres';
+}
+
 function showGroups() {
   const focused = document.activeElement;
   const hadGroupFocus = groupPanel.contains(focused);
@@ -258,7 +262,7 @@ function showGroups() {
     (puzzle?.validPrefix && puzzle.groups.length > 0 && !matchesFrenchAnswer(typedPrefix, translation));
   const showTiles = Boolean(puzzle?.groups.length);
   passiveKeyboard.hidden = showTiles;
-  passivePrompt.textContent = showTiles ? 'Complète la traduction' : 'Deux premières lettres';
+  passivePrompt.textContent = showTiles ? 'Complète la traduction' : initialPassivePrompt(translation);
   if (!showTiles) {
     if (hadGroupFocus) passiveAnswer.focus({ preventScroll: true });
     return;
@@ -298,7 +302,9 @@ function updateGroupStage(restoreFocus = false) {
   groupTiles.hidden = showWords;
   wordTiles.hidden = !showWords;
   groupHint.textContent = showWords
-    ? 'Place les mots entiers dans l’ordre. Attention aux deux intrus !'
+    ? puzzle.wordOverlap
+      ? 'Complète le mot commencé, puis place les autres mots dans l’ordre. Attention aux deux intrus !'
+      : 'Place les mots entiers dans l’ordre. Attention aux deux intrus !'
     : 'Choisis les groupes dans l’ordre. Attention aux deux intrus !';
   if (restoreFocus || stageChanged) {
     const visibleTiles = showWords ? wordTiles : groupTiles;
@@ -319,7 +325,11 @@ function focusPassiveAnswer() {
 }
 
 function updateGroupAnswer() {
-  const letters = pickedGroups.map(button => button.textContent).join('').match(/[\p{L}\p{N}]/gu) ?? [];
+  const letters = pickedGroups.flatMap((button, i) => {
+    const tileLetters = button.textContent.match(/[\p{L}\p{N}]/gu) ?? [];
+    const partlyTypedWord = i === puzzle.wordGroupIndex && button.textContent === puzzle.groups[i];
+    return partlyTypedWord ? tileLetters.slice(puzzle.wordOverlap) : tileLetters;
+  });
   const prefix = typedPrefix.trimEnd();
   const rest = letters.map((letter, i) => {
     const separator = puzzle.separators[i] ?? '';
