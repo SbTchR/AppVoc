@@ -54,13 +54,25 @@ export function matchesFrenchAnswer(value, translation) {
 const articlePattern = /^(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/i;
 
 function remainingGroups(letters, count, word) {
-  const remaining = letters.slice(count);
-  const pairs = remaining.map(match => match[0]).join('').match(/.{1,2}/gu) || [];
-  const separators = remaining.map((match, i) => {
-    const previous = letters[count + i - 1];
-    return word.slice(previous.index + previous[0].length, match.index);
-  });
-  return { pairs, separators };
+  const groups = [];
+  const separators = [];
+  let group = '';
+  let size = 0;
+  for (let i = count; i < letters.length; i++) {
+    const previous = letters[i - 1];
+    const letter = letters[i];
+    const separator = word.slice(previous.index + previous[0].length, letter.index);
+    separators.push(separator);
+    if (size === 3 || (size > 0 && /\s/.test(separator))) {
+      groups.push(group);
+      group = '';
+      size = 0;
+    }
+    group += letter[0];
+    size++;
+  }
+  if (group) groups.push(group);
+  return { groups, separators };
 }
 
 export function frenchPuzzle(value, translation) {

@@ -35,12 +35,16 @@ function continueReview() {
 next.onclick = continueReview;
 dialog.oncancel = continueReview;
 
+export function signalSuccess() {
+  chime();
+  navigator.vibrate?.(18);
+}
+
 export function celebrate(word, answer, callback) {
   advance = callback;
   bindReviewMark(word, document.getElementById('known-after-answer'));
   next.querySelector('strong').textContent = answer;
   dialog.showModal();
   next.focus();
-  chime();
-  navigator.vibrate?.(18);
+  signalSuccess();
 }

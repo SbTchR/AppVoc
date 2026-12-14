@@ -1,6 +1,6 @@
 import { matchesFrenchAnswer, normalizeAnswer, frenchPuzzle } from './answers.js';
-import { knownButton } from './known-words.js';
-import { celebrate } from './success.js';
+import { bindReviewMark, knownButton } from './known-words.js';
+import { celebrate, signalSuccess } from './success.js';
 import { initSchoolReview } from './school-review.js';
 
 // Clés de stockage
@@ -178,6 +178,10 @@ const passiveForm = document.getElementById('passive-form');
 const passiveAnswer = document.getElementById('passive-answer');
 const passiveSubmit = document.getElementById('validate-passive');
 const passiveFeedback = document.getElementById('passive-feedback');
+const passiveSuccess = document.getElementById('passive-success');
+const passiveNext = document.getElementById('passive-next');
+const passiveKnown = document.getElementById('passive-known');
+let passiveCorrectionTimer;
 const passiveProgress = document.getElementById('passive-progress');
 const passiveDots = document.getElementById('passive-dots');
 const passiveCount = document.getElementById('passive-count');
@@ -642,6 +646,8 @@ function resetGameViews() {
   activeScreen.style.display = 'none';
   finalScreen.style.display = 'none';
   selectionCard.style.display = 'block';
+  clearTimeout(passiveCorrectionTimer);
+  passiveSuccess.hidden = true;
   passiveFeedback.textContent = '';
   activeFeedback.textContent = '';
   passiveAnswer.value = '';
@@ -675,7 +681,8 @@ function startReview(selection, originButton) {
   finalScreen.style.display = 'none';
   startTime = Date.now();
   renderPassiveWord();
-  showGameHeading(passiveScreen);
+  passiveScreen.scrollIntoView({ block: 'start' });
+  passiveAnswer.focus();
 }
 
 function renderPassiveWord() {
@@ -696,111 +703,122 @@ function renderPassiveWord() {
     }
   }
   const word = passiveQueue[currentIndex];
-  clearPairs();
+  clearGroups();
   germanWordEl.textContent = word.german;
   passiveAnswer.value = '';
   passiveSubmit.disabled = true;
   updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
   updateProgress(passiveProgress, passiveStepLabel, passiveCount, currentIndex, passiveWords.length, 'Allemand → français');
-  passiveFeedback.className = 'feedback';
+  passiveSuccess.hidden = true;
   passiveFeedback.textContent = '';
 }
 
-const pairPanel = document.getElementById('pair-panel');
-const pairTiles = document.getElementById('pair-tiles');
-const undoPair = document.getElementById('undo-pair');
-let pickedPairs = [];
+const groupPanel = document.getElementById('group-panel');
+const groupTiles = document.getElementById('group-tiles');
+const undoGroup = document.getElementById('undo-group');
+let pickedGroups = [];
 let puzzle = null;
 let typedPrefix = '';
 
-function clearPairs() {
+function clearGroups() {
   puzzle = null;
-  pickedPairs = [];
-  pairPanel.hidden = true;
-  pairTiles.replaceChildren();
+  pickedGroups = [];
+  groupPanel.hidden = true;
+  groupTiles.replaceChildren();
 }
 
-function showPairs() {
-  clearPairs();
+function showGroups() {
+  clearGroups();
   if (phase !== 'passive' || inputLocked) return;
   typedPrefix = passiveAnswer.value;
   const translation = passiveQueue[currentIndex].french;
   puzzle = frenchPuzzle(typedPrefix, translation);
   passiveSubmit.disabled = !typedPrefix.trim() ||
-    (puzzle?.validPrefix && puzzle.pairs.length > 0 && !matchesFrenchAnswer(typedPrefix, translation));
-  if (!puzzle?.pairs.length) return;
-  const distractors = shuffle(['gu', 'el', 'in', 'ou', 'an', 'et', 're', 'on', 've', 'ma', 'fi', 'so']
-    .filter(pair => !puzzle.pairs.includes(pair))).slice(0, 2);
-  for (const pair of shuffle([...puzzle.pairs, ...distractors])) {
+    (puzzle?.validPrefix && puzzle.groups.length > 0 && !matchesFrenchAnswer(typedPrefix, translation));
+  if (!puzzle?.groups.length) return;
+  const distractors = shuffle(['gue', 'ire', 'ain', 'our', 'ant', 'ète', 'rès', 'ion', 'ver', 'mar', 'fil', 'son']
+    .filter(group => !puzzle.groups.includes(group))).slice(0, 2);
+  for (const group of shuffle([...puzzle.groups, ...distractors])) {
     const button = document.createElement('button');
     button.className = 'letter-btn';
-    button.textContent = pair;
+    button.textContent = group;
     button.type = 'button';
     button.onclick = () => {
       if (inputLocked) return;
       button.disabled = true;
-      pickedPairs.push(button);
-      updatePairAnswer();
-      if (pickedPairs.length === puzzle.pairs.length) validatePassive();
+      pickedGroups.push(button);
+      updateGroupAnswer();
+      if (pickedGroups.length === puzzle.groups.length) validatePassive();
     };
-    pairTiles.append(button);
+    groupTiles.append(button);
   }
-  undoPair.disabled = true;
-  pairPanel.hidden = false;
-  if (window.visualViewport?.height < window.innerHeight * 0.8) {
+  undoGroup.disabled = true;
+  groupPanel.hidden = false;
+  fitPassiveControls(groupPanel);
+}
+
+function fitPassiveControls(panel) {
+  const viewport = window.visualViewport;
+  if (!viewport || viewport.height >= window.innerHeight * 0.8) return;
+  const inputTop = passiveForm.getBoundingClientRect().top;
+  if (panel.getBoundingClientRect().bottom > viewport.offsetTop + viewport.height || inputTop < viewport.offsetTop) {
     passiveForm.scrollIntoView({ block: 'start' });
   }
 }
 
-function updatePairAnswer() {
-  const letters = pickedPairs.map(button => button.textContent).join('');
-  const rest = Array.from(letters, (letter, i) => (puzzle.separators[i] || '') + letter).join('');
-  const assembled = pickedPairs.length ? typedPrefix.trim() + rest : typedPrefix;
-  passiveAnswer.value = assembled;
-  passiveAnswer.scrollLeft = passiveAnswer.scrollWidth;
-  undoPair.disabled = pickedPairs.length === 0;
+function nextPassiveWord() {
+  currentIndex++;
+  inputLocked = false;
+  renderPassiveWord();
+  if (phase === 'passive') {
+    // Garder le même champ actif pour éviter de fermer le clavier virtuel.
+    passiveAnswer.focus({ preventScroll: true });
+    germanWordEl.scrollIntoView({ block: 'nearest' });
+  }
 }
 
-undoPair.onclick = () => {
-  if (inputLocked || !pickedPairs.length) return;
-  pickedPairs.pop().disabled = false;
-  updatePairAnswer();
+function updateGroupAnswer() {
+  const letters = pickedGroups.map(button => button.textContent).join('');
+  const rest = Array.from(letters, (letter, i) => (puzzle.separators[i] || '') + letter).join('');
+  const assembled = pickedGroups.length ? typedPrefix.trim() + rest : typedPrefix;
+  passiveAnswer.value = assembled;
+  passiveAnswer.scrollLeft = passiveAnswer.scrollWidth;
+  undoGroup.disabled = pickedGroups.length === 0;
+}
+
+undoGroup.onclick = () => {
+  if (inputLocked || !pickedGroups.length) return;
+  pickedGroups.pop().disabled = false;
+  updateGroupAnswer();
 };
 
 function validatePassive(event) {
   event?.preventDefault();
   if (phase !== 'passive' || inputLocked || !passiveAnswer.value.trim()) return;
   const word = passiveQueue[currentIndex];
-  if (pickedPairs.length && pickedPairs.length < puzzle.pairs.length) return;
-  if (!pickedPairs.length && passiveSubmit.disabled) return;
-  const isCorrect = pickedPairs.length
-    ? puzzle.validPrefix && pickedPairs.map(button => button.textContent).join('') === puzzle.pairs.join('')
+  if (pickedGroups.length && pickedGroups.length < puzzle.groups.length) return;
+  if (!pickedGroups.length && passiveSubmit.disabled) return;
+  const isCorrect = pickedGroups.length
+    ? puzzle.validPrefix && pickedGroups.map(button => button.textContent).join('') === puzzle.groups.join('')
     : matchesFrenchAnswer(passiveAnswer.value, word.french);
   passiveSubmit.disabled = true;
   passiveResults[currentIndex] = isCorrect;
+  inputLocked = true;
+  clearGroups();
+  updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
   if (isCorrect) {
-    updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
-    inputLocked = true;
-    celebrate(word, word.french, () => {
-      currentIndex++;
-      inputLocked = false;
-      renderPassiveWord();
-      if (phase === 'passive') passiveAnswer.focus();
-    });
-    return;
-  } else {
-    passiveFeedback.textContent = ``;
-    passiveFeedback.className = 'feedback';
-    passiveErrorThisRound = true;
-    passiveAnswer.blur();
-    showOverlay(word.german, word.french, false, () => {
-      updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
-      currentIndex++;
-      renderPassiveWord();
-      if (phase === 'passive') passiveAnswer.focus({ preventScroll: true });
-    });
+    passiveNext.querySelector('strong').textContent = '✓ ' + word.french;
+    bindReviewMark(word, passiveKnown);
+    passiveSuccess.hidden = false;
+    fitPassiveControls(passiveSuccess);
+    signalSuccess();
     return;
   }
+
+  passiveErrorThisRound = true;
+  passiveFeedback.textContent = 'Correction · ' + word.french;
+  fitPassiveControls(passiveFeedback);
+  passiveCorrectionTimer = setTimeout(nextPassiveWord, ERROR_DELAY);
 }
 
 function startActivePhase() {
@@ -1000,7 +1018,23 @@ function initEvents() {
   passiveAnswer.addEventListener('beforeinput', (event) => {
     if (inputLocked) event.preventDefault();
   });
-  passiveAnswer.addEventListener('input', showPairs);
+  passiveScreen.addEventListener('pointerdown', event => {
+    if (document.activeElement === passiveAnswer &&
+        event.button === 0 &&
+        event.target.closest('#passive-form button, #group-panel button, #passive-success button')) {
+      // Un appui sur un bouton ne doit pas déplacer le focus du champ.
+      event.preventDefault();
+    }
+  });
+  passiveAnswer.addEventListener('input', showGroups);
+  passiveAnswer.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    if (!passiveSuccess.hidden) nextPassiveWord();
+    else validatePassive();
+  });
+  passiveNext.addEventListener('click', nextPassiveWord);
   passiveForm.addEventListener('submit', validatePassive);
   document.getElementById('back-to-list-passive').addEventListener('click', backToList);
 

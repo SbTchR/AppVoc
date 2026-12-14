@@ -159,16 +159,20 @@
           <form class="passive-form" id="passive-form" autocomplete="off">
             <div class="field">
               <label for="passive-answer">Tape les deux premières lettres du mot français</label>
-              <input id="passive-answer" type="text" autocapitalize="none" spellcheck="false" autocorrect="off" enterkeyhint="done" />
+              <input id="passive-answer" type="text" autocapitalize="none" spellcheck="false" autocorrect="off" enterkeyhint="go" />
             </div>
             <button class="btn" id="validate-passive" type="submit" disabled>Valider</button>
           </form>
-          <section id="pair-panel" hidden aria-label="Compléter la traduction">
+          <section id="group-panel" hidden aria-label="Compléter la traduction">
             <p class="study-hint">Continue au clavier ou touche les groupes. Attention aux deux intrus !</p>
-            <div class="letter-buttons" id="pair-tiles"></div>
-            <button class="btn secondary" id="undo-pair" type="button">Retirer le dernier groupe</button>
+            <div class="letter-buttons" id="group-tiles"></div>
+            <button class="btn secondary" id="undo-group" type="button">Retirer le dernier groupe</button>
           </section>
-          <div class="feedback" id="passive-feedback" role="status"></div>
+          <div id="passive-success" hidden>
+            <button id="passive-next" class="success-next" type="button"><strong></strong><span>Suivant →</span></button>
+            <button id="passive-known" class="known-button" type="button"></button>
+          </div>
+          <div id="passive-feedback" class="feedback error" role="status"></div>
           
         </div>
 
@@ -211,7 +215,7 @@
   </div>
 
   <dialog id="success-dialog">
-    <button id="next-word" type="button"><span>✓ Bonne réponse</span><strong></strong><small>Continuer →</small></button>
+    <button id="next-word" class="success-next" type="button"><span>✓ Bonne réponse</span><strong></strong><small>Continuer →</small></button>
     <button id="known-after-answer" class="known-button" type="button"></button>
   </dialog>
   <div id="answer-overlay" class="answer-overlay hidden">
