@@ -44,10 +44,6 @@ function wordChoice(word, mode, year) {
 }
 
 export async function initSchoolReview(startReview) {
-  const schoolPath = document.getElementById('school-path');
-  const freePath = document.getElementById('free-path');
-  const schoolButton = document.getElementById('path-school');
-  const freeButton = document.getElementById('path-free');
   const status = document.getElementById('school-status');
   const year = document.getElementById('school-year');
   const profile = document.getElementById('school-profile');
@@ -62,16 +58,6 @@ export async function initSchoolReview(startReview) {
   const start = document.getElementById('school-start');
   const clear = document.getElementById('school-clear');
 
-  function showSchoolPath(show) {
-    schoolPath.hidden = !show;
-    freePath.hidden = show;
-    schoolButton.setAttribute('aria-pressed', show);
-    freeButton.setAttribute('aria-pressed', !show);
-  }
-
-  schoolButton.addEventListener('click', () => showSchoolPath(true));
-  freeButton.addEventListener('click', () => showSchoolPath(false));
-
   let curriculum;
   try {
     const response = await fetch('./genial-klick.json', { cache: 'no-cache' });
@@ -79,7 +65,7 @@ export async function initSchoolReview(startReview) {
     curriculum = await response.json();
     if (!curriculum?.chapters || !curriculum.parts) throw new Error('Listes de chapitres invalides');
   } catch {
-    status.textContent = 'Les chapitres sont indisponibles. Recharge la page pour réessayer ou ouvre « Autres listes ».';
+    status.textContent = 'Les chapitres sont indisponibles. Recharge la page pour réessayer.';
     return;
   }
   const { chapters, parts } = curriculum;
@@ -142,7 +128,7 @@ export async function initSchoolReview(startReview) {
 
   function renderParts(preferredPart = '') {
     const rows = profile.value && chapters[year.value]?.[chapter.value];
-    // La sélection et les deux sens de révision suivent les lignes du cahier.
+    // Afficher la liste dans l’ordre du cahier.
     chapterRows = rows && [...rows].sort((a, b) => a.row - b.row);
     const key = `${year.value}/${profile.value}/${chapter.value}`;
     partRanges = chapterRows ? (parts[key] ?? []) : [];

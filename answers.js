@@ -53,9 +53,18 @@ export function matchesFrenchAnswer(value, translation) {
 
 const articlePattern = /^(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/i;
 
-function remainingGroups(letters, count, word) {
+function remainingGroups(letters, count, word, article) {
+  let wholeWords = [];
+  if ((article + word).match(/\p{L}/gu)?.length > 30) {
+    const firstWholeWord = /^\p{L}{2,}\s/u.test(article) ? 2 : 3;
+    const tokens = [...word.matchAll(/[\p{L}\p{N}](?:\S*[\p{L}\p{N}])?/gu)];
+    const remainingIndex = letters[count]?.index ?? word.length;
+    wholeWords = tokens.slice(firstWholeWord).filter(token => token.index >= remainingIndex);
+  }
+
   const groups = [];
   const separators = [];
+  const wholeWordIndex = wholeWords[0]?.index ?? word.length;
   let group = '';
   let size = 0;
   for (let i = count; i < letters.length; i++) {
@@ -63,6 +72,7 @@ function remainingGroups(letters, count, word) {
     const letter = letters[i];
     const separator = word.slice(previous.index + previous[0].length, letter.index);
     separators.push(separator);
+    if (letter.index >= wholeWordIndex) continue;
     if (size === 3 || (size > 0 && /\s/.test(separator))) {
       groups.push(group);
       group = '';
@@ -72,7 +82,7 @@ function remainingGroups(letters, count, word) {
     size++;
   }
   if (group) groups.push(group);
-  return { groups, separators };
+  return { groups: [...groups, ...wholeWords.map(token => token[0])], separators, wordGroupIndex: groups.length };
 }
 
 export function frenchPuzzle(value, translation) {
@@ -97,12 +107,12 @@ export function frenchPuzzle(value, translation) {
       consumed++;
     }
     if (expected === prefix) {
-      return { ...remainingGroups(letters, consumed, word), validPrefix: true };
+      return { ...remainingGroups(letters, consumed, word, article), validPrefix: true };
     }
     // Une faute après les deux premières lettres ne doit ni masquer les
     // propositions ni permettre de valider une traduction incorrecte.
     if (!fallback && consumed < letters.length) {
-      fallback = { ...remainingGroups(letters, consumed, word), validPrefix: false };
+      fallback = { ...remainingGroups(letters, consumed, word, article), validPrefix: false };
     }
   }
   return fallback;

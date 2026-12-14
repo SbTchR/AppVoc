@@ -94,7 +94,7 @@
       </div>
       <div id="existing-lists"></div>
       <p class="status" id="status"></p>
-      <p class="muted">Pour partager aux élèves : cliquez sur “Télécharger lists.json” puis commitez ce fichier dans le dépôt (branche servie par GitHub Pages). Les élèves chargeront automatiquement ce JSON.</p>
+      <p class="muted">Téléchargez « lists.json » pour sauvegarder ou transférer les listes.</p>
     </div>
   </div>
 
@@ -276,7 +276,7 @@
       a.download = 'lists.json';
       a.click();
       URL.revokeObjectURL(url);
-      setStatus('lists.json téléchargé. Commitez-le pour les élèves.');
+      setStatus('lists.json téléchargé.');
     }
 
     async function loadLocalJsonFile() {
