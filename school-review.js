@@ -39,7 +39,7 @@ function wordChoice(word, mode, year) {
 
   const item = document.createElement('div');
   item.className = 'book-row';
-  item.append(label, knownButton(year + '/' + word.row, word.german));
+  item.append(label, knownButton(year + '/' + word.row, word));
   return { word, mode, label, checkbox, item };
 }
 
@@ -141,7 +141,9 @@ export async function initSchoolReview(startReview) {
   }
 
   function renderParts(preferredPart = '') {
-    chapterRows = profile.value && chapters[year.value]?.[chapter.value];
+    const rows = profile.value && chapters[year.value]?.[chapter.value];
+    // La sélection et les deux sens de révision suivent les lignes du cahier.
+    chapterRows = rows && [...rows].sort((a, b) => a.row - b.row);
     const key = `${year.value}/${profile.value}/${chapter.value}`;
     partRanges = chapterRows ? (parts[key] ?? []) : [];
     partField.hidden = partRanges.length === 0;

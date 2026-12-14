@@ -53,23 +53,45 @@ export function matchesFrenchAnswer(value, translation) {
 
 const articlePattern = /^(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/i;
 
+function remainingGroups(letters, count, word) {
+  const remaining = letters.slice(count);
+  const pairs = remaining.map(match => match[0]).join('').match(/.{1,2}/gu) || [];
+  const separators = remaining.map((match, i) => {
+    const previous = letters[count + i - 1];
+    return word.slice(previous.index + previous[0].length, match.index);
+  });
+  return { pairs, separators };
+}
+
 export function frenchPuzzle(value, translation) {
   const typed = normalizeFrenchAnswer(value);
   if (!typed) return null;
+  let fallback = null;
   for (const form of frenchForms(translation)) {
     const article = form.match(articlePattern)?.[0] || '';
     const word = form.slice(article.length).toLowerCase().normalize('NFC');
     const letters = [...word.matchAll(/[\p{L}\p{N}]/gu)];
-    const prefix = letters.slice(0, 2).map(match => match[0]).join('');
-    if (typed === normalizeFrenchAnswer(prefix) || typed === normalizeFrenchAnswer(article + prefix)) {
-      const rest = letters.slice(2);
-      const pairs = rest.map(match => match[0]).join('').match(/.{1,2}/gu) || [];
-      const separators = rest.map((match, i) => {
-        const previous = letters[i + 1];
-        return word.slice(previous.index + previous[0].length, match.index);
-      });
-      return { pairs, separators };
+    const start = normalizeFrenchAnswer(letters.slice(0, 2).map(match => match[0]).join(''));
+    if (!start) continue;
+    const withArticle = normalizeFrenchAnswer(article);
+    const prefix = typed.startsWith(withArticle + start) ? typed.slice(withArticle.length) : typed;
+    if (!prefix.startsWith(start)) continue;
+
+    // Une ligature telle que « œ » peut occuper deux caractères au clavier.
+    let consumed = 0;
+    let expected = '';
+    while (consumed < letters.length && expected.length < prefix.length) {
+      expected += normalizeFrenchAnswer(letters[consumed][0]);
+      consumed++;
+    }
+    if (expected === prefix) {
+      return { ...remainingGroups(letters, consumed, word), validPrefix: true };
+    }
+    // Une faute après les deux premières lettres ne doit ni masquer les
+    // propositions ni permettre de valider une traduction incorrecte.
+    if (!fallback && consumed < letters.length) {
+      fallback = { ...remainingGroups(letters, consumed, word), validPrefix: false };
     }
   }
-  return null;
+  return fallback;
 }

@@ -1,3 +1,5 @@
+import { bindReviewMark } from './known-words.js';
+
 const dialog = document.getElementById('success-dialog');
 const next = document.getElementById('next-word');
 let audio;
@@ -33,8 +35,9 @@ function continueReview() {
 next.onclick = continueReview;
 dialog.oncancel = continueReview;
 
-export function celebrate(answer, callback) {
+export function celebrate(word, answer, callback) {
   advance = callback;
+  bindReviewMark(word, document.getElementById('known-after-answer'));
   next.querySelector('strong').textContent = answer;
   dialog.showModal();
   next.focus();

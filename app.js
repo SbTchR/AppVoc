@@ -433,7 +433,7 @@ function renderWordSelection() {
 
     card.appendChild(text);
     card.appendChild(chipGroup);
-    card.appendChild(knownButton(list.id + '/' + index, word.german));
+    card.appendChild(knownButton(list.id + '/' + index, word));
     wordSelection.appendChild(card);
 
     card.addEventListener('click', () => {
@@ -708,10 +708,10 @@ function renderPassiveWord() {
 
 const pairPanel = document.getElementById('pair-panel');
 const pairTiles = document.getElementById('pair-tiles');
-const pairAnswer = document.getElementById('pair-answer');
 const undoPair = document.getElementById('undo-pair');
 let pickedPairs = [];
 let puzzle = null;
+let typedPrefix = '';
 
 function clearPairs() {
   puzzle = null;
@@ -723,7 +723,11 @@ function clearPairs() {
 function showPairs() {
   clearPairs();
   if (phase !== 'passive' || inputLocked) return;
-  puzzle = frenchPuzzle(passiveAnswer.value, passiveQueue[currentIndex].french);
+  typedPrefix = passiveAnswer.value;
+  const translation = passiveQueue[currentIndex].french;
+  puzzle = frenchPuzzle(typedPrefix, translation);
+  passiveSubmit.disabled = !typedPrefix.trim() ||
+    (puzzle?.validPrefix && puzzle.pairs.length > 0 && !matchesFrenchAnswer(typedPrefix, translation));
   if (!puzzle?.pairs.length) return;
   const distractors = shuffle(['gu', 'el', 'in', 'ou', 'an', 'et', 're', 'on', 've', 'ma', 'fi', 'so']
     .filter(pair => !puzzle.pairs.includes(pair))).slice(0, 2);
@@ -741,19 +745,19 @@ function showPairs() {
     };
     pairTiles.append(button);
   }
-  updatePairAnswer();
+  undoPair.disabled = true;
   pairPanel.hidden = false;
-  // Dégager les tuiles quand le clavier virtuel couvre le bas de la page.
-  if (window.visualViewport?.height < window.innerHeight * 0.8 && !matchesFrenchAnswer(passiveAnswer.value, passiveQueue[currentIndex].french)) {
-    passiveAnswer.blur();
-    pairPanel.scrollIntoView({ block: 'nearest' });
+  if (window.visualViewport?.height < window.innerHeight * 0.8) {
+    passiveForm.scrollIntoView({ block: 'start' });
   }
 }
 
 function updatePairAnswer() {
   const letters = pickedPairs.map(button => button.textContent).join('');
   const rest = Array.from(letters, (letter, i) => (puzzle.separators[i] || '') + letter).join('');
-  pairAnswer.textContent = passiveAnswer.value.trim() + rest;
+  const assembled = pickedPairs.length ? typedPrefix.trim() + rest : typedPrefix;
+  passiveAnswer.value = assembled;
+  passiveAnswer.scrollLeft = passiveAnswer.scrollWidth;
   undoPair.disabled = pickedPairs.length === 0;
 }
 
@@ -768,16 +772,16 @@ function validatePassive(event) {
   if (phase !== 'passive' || inputLocked || !passiveAnswer.value.trim()) return;
   const word = passiveQueue[currentIndex];
   if (pickedPairs.length && pickedPairs.length < puzzle.pairs.length) return;
-  if (!pickedPairs.length && puzzle?.pairs.length && !matchesFrenchAnswer(passiveAnswer.value, word.french)) return;
+  if (!pickedPairs.length && passiveSubmit.disabled) return;
   const isCorrect = pickedPairs.length
-    ? pickedPairs.map(button => button.textContent).join('') === puzzle.pairs.join('')
+    ? puzzle.validPrefix && pickedPairs.map(button => button.textContent).join('') === puzzle.pairs.join('')
     : matchesFrenchAnswer(passiveAnswer.value, word.french);
   passiveSubmit.disabled = true;
   passiveResults[currentIndex] = isCorrect;
   if (isCorrect) {
     updateDots(passiveDots, passiveWords.length, currentIndex, passiveResults);
     inputLocked = true;
-    celebrate(word.french, () => {
+    celebrate(word, word.french, () => {
       currentIndex++;
       inputLocked = false;
       renderPassiveWord();
@@ -888,7 +892,7 @@ function validateActive() {
   if (isCorrect) {
     updateDots(activeDots, activeWords.length, currentIndex, activeResults);
     inputLocked = true;
-    celebrate(word.german, () => {
+    celebrate(word, word.german, () => {
       currentIndex++;
       inputLocked = false;
       renderActiveWord();
@@ -996,10 +1000,7 @@ function initEvents() {
   passiveAnswer.addEventListener('beforeinput', (event) => {
     if (inputLocked) event.preventDefault();
   });
-  passiveAnswer.addEventListener('input', () => {
-    showPairs();
-    passiveSubmit.disabled = inputLocked || !passiveAnswer.value.trim() || (puzzle?.pairs.length > 0 && !matchesFrenchAnswer(passiveAnswer.value, passiveQueue[currentIndex].french));
-  });
+  passiveAnswer.addEventListener('input', showPairs);
   passiveForm.addEventListener('submit', validatePassive);
   document.getElementById('back-to-list-passive').addEventListener('click', backToList);
 
