@@ -112,6 +112,7 @@ export function frenchPuzzle(value, translation) {
   let fallback = null;
   const forms = frenchForms(translation);
   const minimum = startsWithThree(forms[0] ?? '') ? phrasePrefixLength : 2;
+  const enteredArticle = minimum === 2 ? normalizeFrenchAnswer(value.trimStart().match(articlePattern)?.[0] || '') : '';
   for (const form of forms) {
     const hasWordStage = minimum === phrasePrefixLength && startsWithThree(form);
     const article = minimum === 2 ? form.match(articlePattern)?.[0] || '' : '';
@@ -120,7 +121,8 @@ export function frenchPuzzle(value, translation) {
     const start = normalizeFrenchAnswer(letters.slice(0, minimum).map(match => match[0]).join(''));
     if (!start) continue;
     const withArticle = normalizeFrenchAnswer(article);
-    const prefix = typed.startsWith(withArticle + start) ? typed.slice(withArticle.length) : typed;
+    if (enteredArticle && enteredArticle !== withArticle) continue;
+    const prefix = enteredArticle || typed.startsWith(withArticle + start) ? typed.slice(withArticle.length) : typed;
     if (!prefix.startsWith(start)) continue;
 
     // Une ligature telle que « œ » peut occuper deux caractères au clavier.

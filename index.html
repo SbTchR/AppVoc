@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Allemand Bercher · Élève</title>
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./student.css?v=frontieres" />
+  <link rel="stylesheet" href="./student.css?v=determinants" />
 </head>
 <body class="student-app">
   <div class="app-shell">
@@ -108,6 +108,9 @@
           </div>
           <div id="passive-keyboard" role="group" aria-label="Clavier QWERTZ">
             <div class="keyboard-row">
+              <button class="letter-btn keyboard-action determiner-key" type="button" data-key="le ">le</button>
+              <button class="letter-btn keyboard-action determiner-key" type="button" data-key="la ">la</button>
+              <button class="letter-btn keyboard-action determiner-key" type="button" data-key="les ">les</button>
               <button class="letter-btn keyboard-action" type="button" data-key="’" aria-label="Apostrophe">’</button>
             </div>
             <div class="keyboard-row" data-letters="qwertzuiop"></div>
@@ -146,6 +149,11 @@
           <div class="word-display" id="french-word"></div>
           <div class="feedback" id="active-feedback" role="status"></div>
           <div class="assembled" id="assembled-active"></div>
+          <div id="active-determiners" role="group" aria-label="Déterminants allemands" lang="de">
+            <button class="letter-btn determiner-key" type="button" data-determiner="der">der</button>
+            <button class="letter-btn determiner-key" type="button" data-determiner="das">das</button>
+            <button class="letter-btn determiner-key" type="button" data-determiner="die">die</button>
+          </div>
           <div class="letter-buttons" id="letter-buttons"></div>
           <button class="letter-btn" id="active-space" type="button" disabled>Espace</button>
           <div class="button-row">
@@ -182,6 +190,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=frontieres" type="module"></script>
+  <script src="./app.js?v=determinants" type="module"></script>
 </body>
 </html>

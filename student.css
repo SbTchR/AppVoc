@@ -75,6 +75,7 @@
 #passive-keyboard .keyboard-row--middle > :first-child { grid-column: 2 / span 2; }
 #passive-keyboard .keyboard-row--bottom > :first-child { grid-column: 3 / span 2; }
 #passive-keyboard .keyboard-action { --key-bg: #ece8fa; }
+#passive-keyboard .determiner-key { grid-column: span 4; min-height: 44px; text-transform: none; }
 #passive-keyboard [data-key="’"], #passive-keyboard .keyboard-delete { grid-column: -4 / -1; }
 #passive-keyboard [data-key="’"] { min-height: 44px; }
 #passive-keyboard .keyboard-space {
@@ -94,6 +95,8 @@
 .student-app .letter-btn { min-width: 44px; min-height: 44px; padding: 6px 4px; font-size: 1.1rem; background: #f8f7ff; }
 #letter-buttons { grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 8px; }
 #letter-buttons .letter-btn { min-height: 60px; font-size: 1.5rem; }
+#active-determiners { display: flex; gap: 8px; margin: 12px 0 8px; }
+#active-determiners .determiner-key { min-width: 64px; min-height: 48px; background: var(--pale); }
 #active-space { display: block; width: min(100%, 400px); min-height: 52px; margin: 0 auto 12px; background: var(--pale); }
 .student-app .assembled { overflow-wrap: anywhere; }
 .student-app .answer-box { min-width: 0; width: min(90vw, 460px); overflow-wrap: anywhere; }

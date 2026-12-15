@@ -1,4 +1,4 @@
-import { matchesFrenchAnswer, normalizeAnswer, frenchPuzzle, frenchStartLength } from './answers.js?v=frontieres';
+import { matchesFrenchAnswer, normalizeAnswer, frenchPuzzle, frenchStartLength } from './answers.js?v=determinants';
 import { bindReviewMark } from './known-words.js';
 import { celebrate, signalSuccess } from './success.js';
 import { initSchoolReview } from './school-review.js?v=par-chapitre';
@@ -16,6 +16,7 @@ let phase = 'idle';
 let targetSanitized = '';
 let userLetterInput = '';
 let letterStack = [];
+const activeLetterKeys = new Map();
 let startTime = 0;
 let sessionStartButton;
 const selectionCard = document.getElementById('selection-card');
@@ -40,6 +41,7 @@ const passiveStepLabel = document.getElementById('passive-step-label');
 
 const activeFeedback = document.getElementById('active-feedback');
 const letterButtons = document.getElementById('letter-buttons');
+const activeDeterminers = document.getElementById('active-determiners');
 const activeSpace = document.getElementById('active-space');
 const assembledActive = document.getElementById('assembled-active');
 const frenchWordEl = document.getElementById('french-word');
@@ -419,6 +421,7 @@ function renderActiveWord() {
   letterStack = [];
   assembledActive.textContent = 'Assemble la traduction';
   letterButtons.innerHTML = '';
+  activeLetterKeys.clear();
   setActiveKeyCount(activeSpace, counts[' '] ?? 0);
   const uniqueLetters = shuffle(Array.from(new Set(letters)));
   for (const letter of uniqueLetters) {
@@ -429,6 +432,7 @@ function renderActiveWord() {
     setActiveKeyCount(btn, counts[letter] ?? 1);
     btn.addEventListener('click', () => addActiveLetter(btn, letter));
     letterButtons.appendChild(btn);
+    activeLetterKeys.set(letter, btn);
   }
   updateDots(activeDots, activeWords.length, currentIndex, activeResults);
   updateProgress(activeProgress, activeStepLabel, activeCount, currentIndex, activeWords.length, 'Français → allemand');
@@ -444,17 +448,32 @@ function setActiveKeyCount(button, count) {
 
 function addActiveLetter(button, letter) {
   if (inputLocked || button.disabled) return;
+  recordActiveLetter(letter, button);
+}
+
+function recordActiveLetter(letter, button) {
   userLetterInput += letter;
   letterStack.push({ button, letter });
   assembledActive.textContent = userLetterInput;
-  setActiveKeyCount(button, Number(button.dataset.remaining) - 1);
+  if (button) setActiveKeyCount(button, Number(button.dataset.remaining) - 1);
+}
+
+function addActiveDeterminer(determiner) {
+  if (inputLocked) return;
+  const expected = activeQueue[currentIndex].german.trim().slice(userLetterInput.length);
+  for (const [index, letter] of Array.from(determiner + ' ').entries()) {
+    // Un raccourci peut utiliser une lettre majuscule du mot à écrire.
+    const keyLetter = expected[index]?.toLowerCase() === letter ? expected[index] : letter;
+    const button = letter === ' ' ? activeSpace : activeLetterKeys.get(keyLetter);
+    recordActiveLetter(letter, button?.disabled ? null : button);
+  }
 }
 
 function eraseLetter() {
   if (inputLocked || !letterStack.length) return;
   const { button, letter } = letterStack.pop();
   userLetterInput = userLetterInput.slice(0, -letter.length);
-  setActiveKeyCount(button, Number(button.dataset.remaining) + 1);
+  if (button) setActiveKeyCount(button, Number(button.dataset.remaining) + 1);
   assembledActive.textContent = userLetterInput || 'Assemble la traduction';
 }
 
@@ -549,6 +568,10 @@ function initEvents() {
 
   document.getElementById('erase-letter').addEventListener('click', eraseLetter);
   activeSpace.addEventListener('click', () => addActiveLetter(activeSpace, ' '));
+  activeDeterminers.addEventListener('click', event => {
+    const button = event.target.closest('button[data-determiner]');
+    if (button) addActiveDeterminer(button.dataset.determiner);
+  });
   document.getElementById('validate-active').addEventListener('click', validateActive);
   document.getElementById('back-to-list-active').addEventListener('click', backToList);
 
