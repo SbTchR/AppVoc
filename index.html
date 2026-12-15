@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Allemand Bercher · Élève</title>
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./student.css?v=determinants" />
+  <link rel="stylesheet" href="./student.css?v=effacer" />
 </head>
 <body class="student-app">
   <div class="app-shell">
@@ -111,6 +111,7 @@
               <button class="letter-btn keyboard-action determiner-key" type="button" data-key="le ">le</button>
               <button class="letter-btn keyboard-action determiner-key" type="button" data-key="la ">la</button>
               <button class="letter-btn keyboard-action determiner-key" type="button" data-key="les ">les</button>
+              <button class="letter-btn keyboard-action determiner-key" type="button" data-key="l’">l’</button>
               <button class="letter-btn keyboard-action" type="button" data-key="’" aria-label="Apostrophe">’</button>
             </div>
             <div class="keyboard-row" data-letters="qwertzuiop"></div>
@@ -155,11 +156,11 @@
             <button class="letter-btn determiner-key" type="button" data-determiner="die">die</button>
           </div>
           <div class="letter-buttons" id="letter-buttons"></div>
-          <button class="letter-btn" id="active-space" type="button" disabled>Espace</button>
-          <div class="button-row">
-            <button class="btn secondary" id="erase-letter">Retirer la dernière lettre</button>
-            <button class="btn" id="validate-active">Valider</button>
+          <div class="active-keyboard-actions">
+            <button class="letter-btn" id="active-space" type="button" disabled>Espace</button>
+            <button class="letter-btn" id="erase-letter" type="button" aria-label="Effacer le dernier caractère">⌫</button>
           </div>
+          <button class="btn" id="validate-active" type="button">Valider</button>
           
         </div>
 
@@ -190,6 +191,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=determinants" type="module"></script>
+  <script src="./app.js?v=effacer" type="module"></script>
 </body>
 </html>

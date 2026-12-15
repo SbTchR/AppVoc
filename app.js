@@ -1,4 +1,4 @@
-import { matchesFrenchAnswer, normalizeAnswer, frenchPuzzle, frenchStartLength } from './answers.js?v=determinants';
+import { matchesFrenchAnswer, normalizeAnswer, frenchDeterminer, frenchPuzzle, frenchStartLength } from './answers.js?v=effacer';
 import { bindReviewMark } from './known-words.js';
 import { celebrate, signalSuccess } from './success.js';
 import { initSchoolReview } from './school-review.js?v=par-chapitre';
@@ -251,7 +251,8 @@ function editPassiveAnswer(key) {
   showGroups();
 }
 
-function initialPassivePrompt(translation) {
+function initialPassivePrompt(translation, typed = '') {
+  if (frenchDeterminer(typed)) return 'Deux lettres après le déterminant';
   return frenchStartLength(translation) === 3 ? 'Trois premières lettres' : 'Deux premières lettres';
 }
 
@@ -266,7 +267,7 @@ function showGroups() {
     (puzzle?.validPrefix && puzzle.groups.length > 0 && !matchesFrenchAnswer(typedPrefix, translation));
   const showTiles = Boolean(puzzle?.groups.length);
   passiveKeyboard.hidden = showTiles;
-  passivePrompt.textContent = showTiles ? 'Complète la traduction' : initialPassivePrompt(translation);
+  passivePrompt.textContent = showTiles ? 'Complète la traduction' : initialPassivePrompt(translation, typedPrefix);
   if (!showTiles) {
     if (hadGroupFocus) passiveAnswer.focus({ preventScroll: true });
     return;

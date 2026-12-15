@@ -56,12 +56,20 @@ const phrasePrefixLength = 3;
 const groupSize = 3;
 const phraseLetterCutoff = 12;
 
+export function frenchDeterminer(value) {
+  return value.trimStart().match(articlePattern)?.[0] ?? '';
+}
+
+function letterCount(value) {
+  return value.match(/\p{L}/gu)?.length ?? 0;
+}
+
 function wordTokens(value) {
   return [...value.matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)];
 }
 
 function startsWithThree(form) {
-  return form.match(/\p{L}/gu)?.length > phraseLetterCutoff &&
+  return letterCount(form) > phraseLetterCutoff &&
     form.replace(articlePattern, '').split(/\s+/).filter(part => /\p{L}/u.test(part)).length > 1;
 }
 
@@ -109,13 +117,22 @@ function remainingGroups(letters, count, word, hasWordStage) {
 export function frenchPuzzle(value, translation) {
   const typed = normalizeFrenchAnswer(value);
   if (!typed) return null;
+  const determiner = frenchDeterminer(value);
+  const typedCount = letterCount(value);
+  if (determiner && typedCount < letterCount(determiner) + 2) return null;
   let fallback = null;
   const forms = frenchForms(translation);
   const minimum = startsWithThree(forms[0] ?? '') ? phrasePrefixLength : 2;
-  const enteredArticle = minimum === 2 ? normalizeFrenchAnswer(value.trimStart().match(articlePattern)?.[0] || '') : '';
+  const enteredArticle = minimum === 2 ? normalizeFrenchAnswer(determiner) : '';
   for (const form of forms) {
     const hasWordStage = minimum === phrasePrefixLength && startsWithThree(form);
-    const article = minimum === 2 ? form.match(articlePattern)?.[0] || '' : '';
+    const formArticle = frenchDeterminer(form);
+    // Les phrases commençant par « les » attendent aussi deux lettres
+    // après l’article si l’élève tape au clavier avant d’ajouter l’espace.
+    if (minimum === phrasePrefixLength && formArticle &&
+        typed.startsWith(normalizeFrenchAnswer(formArticle)) &&
+        typedCount < letterCount(formArticle) + 2) continue;
+    const article = minimum === 2 ? formArticle : '';
     const word = form.slice(article.length).toLowerCase().normalize('NFC');
     const letters = [...word.matchAll(/[\p{L}\p{N}]/gu)];
     const start = normalizeFrenchAnswer(letters.slice(0, minimum).map(match => match[0]).join(''));
